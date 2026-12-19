@@ -68,7 +68,7 @@
                     </a>
                   </li>
                   <li class="nav-item">
-                    <a href="dompetku.php" class="nav-link">
+                    <a href="mywallets.php" class="nav-link">
                       <i class="nav-icon bi bi-wallet2"></i>
                       <p>My Wallet</p>
                     </a>
