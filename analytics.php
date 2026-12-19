@@ -296,6 +296,31 @@
     </div>
   </div>
 
+<!-- Top Spending Categories -->
+<div class="row mt-4">
+  <div class="col-12">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h5 class="fw-bold mb-1">Top Spending Categories</h5>
+            <p class="text-secondary mb-0 small">
+              Your highest spending categories this month
+            </p>
+          </div>
+          <span class="badge rounded-pill px-3 py-2"
+                style="background:#f0e8ff;color:#7828e8;">
+            December 2026
+          </span>
+        </div>
+
+        <div id="topSpendingCategories"></div>
+
+      </div>
+    </div>
+  </div>
+</div>
 </main>
 
       <!--end::App Main-->
@@ -718,6 +743,188 @@ new Chart(cashFlowCanvas, {
     }
   }
 });
+</script>
+
+<script>
+const comparisonCanvas = document.getElementById('comparisonChart');
+
+new Chart(comparisonCanvas, {
+  type: 'bar',
+
+  data: {
+    labels: ['Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+
+    datasets: [
+      {
+        label: 'Pemasukan',
+        data: [4.5, 5, 4.8, 5.8, 5.3, 5],
+        backgroundColor: '#7828e8',
+        borderRadius: 6,
+        barThickness: 18
+      },
+      {
+        label: 'Pengeluaran',
+        data: [2.1, 3, 2.4, 3.2, 2.7, 2.5],
+        backgroundColor: '#e8c9dc',
+        borderRadius: 6,
+        barThickness: 18
+      }
+    ]
+  },
+
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+
+    plugins: {
+      legend: {
+        display: true,
+        position: 'top',
+        align: 'end',
+        labels: {
+          usePointStyle: true,
+          boxWidth: 8,
+          padding: 20
+        }
+      },
+
+      tooltip: {
+        callbacks: {
+          label: function(context) {
+            return context.dataset.label + ': Rp ' +
+              context.parsed.y.toFixed(1) + ' juta';
+          }
+        }
+      }
+    },
+
+    scales: {
+      y: {
+        beginAtZero: true,
+        max: 7,
+        ticks: {
+          stepSize: 1,
+          callback: function(value) {
+            return 'Rp' + value + ' jt';
+          }
+        },
+        grid: {
+          color: '#f0edf5'
+        }
+      },
+
+      x: {
+        grid: {
+          display: false
+        }
+      }
+    }
+  }
+});
+</script>
+
+<script>
+const expenseCategoryCanvas =
+  document.getElementById('expenseCategoryChart');
+
+new Chart(expenseCategoryCanvas, {
+  type: 'doughnut',
+
+  data: {
+    labels: [
+      'Makanan',
+      'Transportasi',
+      'Belanja',
+      'Hiburan',
+      'Tagihan',
+      'Lainnya'
+    ],
+
+    datasets: [{
+      data: [40, 25, 15, 10, 6, 4],
+
+      backgroundColor: [
+        '#7828e8',
+        '#a477ed',
+        '#d1b8f5',
+        '#edb6d1',
+        '#f3d5e4',
+        '#c8c4d2'
+      ],
+
+      borderWidth: 0,
+      hoverOffset: 8
+    }]
+  },
+
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+
+    cutout: '68%',
+
+    plugins: {
+      legend: {
+        position: 'bottom',
+
+        labels: {
+          usePointStyle: true,
+          pointStyle: 'circle',
+          padding: 18,
+          boxWidth: 8,
+          font: {
+            size: 11
+          }
+        }
+      },
+
+      tooltip: {
+        callbacks: {
+          label: function(context) {
+            return context.label + ': ' +
+              context.parsed + '%';
+          }
+        }
+      }
+    }
+  }
+});
+</script>
+
+<script>
+const spendingCategories = [
+  { name: 'Food & Beverage', amount: 1000000, percentage: 40 },
+  { name: 'Transportation', amount: 625000, percentage: 25 },
+  { name: 'Shopping', amount: 375000, percentage: 15 },
+  { name: 'Entertainment', amount: 250000, percentage: 10 },
+  { name: 'Bills & Utilities', amount: 150000, percentage: 6 },
+  { name: 'Others', amount: 100000, percentage: 4 }
+];
+
+const spendingContainer = document.getElementById('topSpendingCategories');
+
+spendingContainer.innerHTML = spendingCategories.map(category => `
+  <div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="fw-semibold">${category.name}</span>
+      <div class="text-end">
+        <span class="fw-bold">
+          Rp ${category.amount.toLocaleString('id-ID')}
+        </span>
+        <small class="text-secondary ms-2">
+          ${category.percentage}%
+        </small>
+      </div>
+    </div>
+
+    <div class="progress" style="height: 9px; background:#f0eafa;">
+      <div class="progress-bar rounded-pill"
+           role="progressbar"
+           style="width:${category.percentage}%; background:#7828e8;">
+      </div>
+    </div>
+  </div>
+`).join('');
 </script>
   </body>
   <!--end::Body-->
