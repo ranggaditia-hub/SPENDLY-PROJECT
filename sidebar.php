@@ -31,6 +31,7 @@ $currentPage = basename($currentPath ?: ($_SERVER['PHP_SELF'] ?? ''));
             <i class="nav-icon bi bi-speedometer2"></i>
             <p>Dashboard</p>
           </a>
+<<<<<<< HEAD
         </li>
         <li class="nav-item">
           <a href="transaksi.php" class="nav-link <?= $currentPage === 'transaksi.php' ? 'active' : '' ?>">
@@ -50,6 +51,73 @@ $currentPage = basename($currentPath ?: ($_SERVER['PHP_SELF'] ?? ''));
             <p>Analytics</p>
           </a>
         </li>
+=======
+          <!--end::Brand Link-->
+        </div>
+        <!--end::Sidebar Brand-->
+        <!--begin::Sidebar Search-->
+        <!-- <div class="sidebar-search" role="search">
+          <label for="sidebar-search-input" class="visually-hidden">Filter menu</label>
+          <input
+            type="search"
+            id="sidebar-search-input"
+            class="form-control form-control-sm"
+            placeholder="Filter menu…"
+            autocomplete="off"
+            data-lte-toggle="sidebar-search"
+            data-lte-target="#navigation"
+          />
+          <p class="fs-7 text-secondary mt-2 mb-0" data-lte-search-empty role="status" hidden>
+            No matching pages.
+          </p>
+        </div> -->
+        <!--end::Sidebar Search-->
+        <!--begin::Sidebar Wrapper-->
+        <div class="sidebar-wrapper">
+          <nav class="mt-2" aria-label="Main navigation">
+            <!--begin::Sidebar Menu-->
+            <ul
+              class="nav sidebar-menu flex-column"
+              data-lte-toggle="treeview"
+              data-accordion="false"
+              id="navigation"
+            >
+              <li class="nav-item menu-open">
+                <!-- <a href="#" class="nav-link active">
+                  <i class="nav-icon bi bi-speedometer"></i>
+                  <p>
+                    Dashboard
+                    <i class="nav-arrow bi bi-chevron-right"></i>
+                  </p>
+                </a> -->
+                <nav class="mt-2">
+                <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">
+                  <li class="nav-header">MAIN MENU</li>
+                  <li class="nav-item">
+                    <a href="dashboard.php" class="nav-link active">
+                      <i class="nav-icon bi bi-grid"></i>
+                      <p>Dashboard</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="transaksi.php" class="nav-link <?= $currentPage === 'transaksi.php' ? 'active' : '' ?>">
+                      <i class="nav-icon bi bi-arrow-left-right"></i>
+                      <p>Transactions</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="mywallets.php" class="nav-link">
+                      <i class="nav-icon bi bi-wallet2"></i>
+                      <p>My Wallet</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="laporan.php" class="nav-link">
+                      <i class="nav-icon bi bi-bar-chart-line"></i>
+                      <p>Analytics</p>
+                    </a>
+                  </li>
+>>>>>>> 9e603723ca9f1a6c2a08c4acded9854e950cd1c8
 
         <li class="nav-header">FEATURES</li>
         <li class="nav-item">
