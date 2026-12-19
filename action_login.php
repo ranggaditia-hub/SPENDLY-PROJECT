@@ -1,25 +1,21 @@
 <?php
-    require('koneksi.php');
-    $email=$_POST['loginEmail'];
-    $password=$_POST['loginPassword'];
-    
-    $hasil = mysqli_query($conn, "SELECT `nama_lengkap`, `email`, `password` FROM `tb_user` WHERE `email` = '$email' AND `password` = '$password'");
-    if ($row = mysqli_fetch_assoc($hasil)) {
-        session_start();
-        $_SESSION['nama']=$row['nama_lengkap'];
-        $_SESSION['email']=$row['email'];
-        echo "
-        <script>
-        window.alert('Berhasil');
-        </script>
-        ";
-        header ("Location: dashboard.php");
-    } else {
-        echo "
-        <script>
-        window.alert('Gagal');
-        </script>
-        ";
-        header ("Location: index.php");
-    }
+session_start();
+include 'koneksi.php';
+
+$username = $_POST['username'] ?? '';
+$password = $_POST['password'] ?? '';
+
+// Sesuaikan nama tabel (misal: users) dan nama kolom dengan yang ada di Supabase
+$stmt = $koneksi->prepare("SELECT * FROM users WHERE username = :username LIMIT 1");
+$stmt->execute(['username' => $username]);
+$user = $stmt->fetch();
+
+if ($user && password_verify($password, $user['password'])) {
+    $_SESSION['user_id'] = $user['id'];
+    $_SESSION['username'] = $user['username'];
+    header("Location: dashboard.php");
+    exit;
+} else {
+    echo "<script>alert('Username atau password salah!'); window.location='index.php';</script>";
+}
 ?>

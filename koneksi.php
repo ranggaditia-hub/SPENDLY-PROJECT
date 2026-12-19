@@ -1,22 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Koneksi Database MySQL</title>
-</head>
-<body>
-    <!-- <h1>Demo Koneksi Database MySQL</h1> -->
-    <?php
+<?php
+$host     = "aws-0-ap-southeast-1.pooler.supabase.com"; // Ganti dengan Host dari Supabase
+$port     = "5432"; // Sesuaikan port (5432 atau 6543)
+$dbname   = "postgres";
+$user     = "postgres.xxxxxxxxxxxx"; // Ganti dengan User dari Supabase
+$password = "PASSWORD_SUPABASE_ANDA"; // Ganti dengan Password database Anda
 
-    //Variabel
-
-    $conn = mysqli_connect ("localhost","root","", "latihan-1");
-    if ($conn) {
-        echo "OK";
-    } else {
-        echo "Server not connected";
-    }
-    ?>
-</body>
-</html>
+try {
+    $dsn = "pgsql:host=$host;port=$port;dbname=$dbname;";
+    $koneksi = new PDO($dsn, $user, $password, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+    ]);
+    // echo "Koneksi ke Supabase berhasil!";
+} catch (PDOException $e) {
+    die("Koneksi gagal: " . $e->getMessage());
+}
+?>

@@ -261,7 +261,7 @@
                   <div class="inner">
                     <h3>65</h3>
 
-                    <p>Unique Visitors</p>
+                    <p>Ranum</p>
                   </div>
                   <svg
                     class="small-box-icon"
