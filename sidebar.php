@@ -39,7 +39,7 @@ $currentPage = basename($currentPath ?: ($_SERVER['PHP_SELF'] ?? ''));
           </a>
         </li>
         <li class="nav-item">
-          <a href="dompetku.php" class="nav-link <?= $currentPage === 'dompetku.php' ? 'active' : '' ?>">
+          <a href="mywallets.php" class="nav-link <?= $currentPage === 'mywallets.php' ? 'active' : '' ?>">
             <i class="nav-icon bi bi-wallet2"></i>
             <p>My Wallet</p>
           </a>
