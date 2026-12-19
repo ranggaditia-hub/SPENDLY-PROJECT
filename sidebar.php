@@ -45,7 +45,7 @@ $currentPage = basename($currentPath ?: ($_SERVER['PHP_SELF'] ?? ''));
           </a>
         </li>
         <li class="nav-item">
-          <a href="laporan.php" class="nav-link <?= $currentPage === 'laporan.php' ? 'active' : '' ?>">
+          <a href="analytics.php" class="nav-link <?= $currentPage === 'laporan.php' ? 'active' : '' ?>">
             <i class="nav-icon bi bi-bar-chart-line"></i>
             <p>Analytics</p>
           </a>
