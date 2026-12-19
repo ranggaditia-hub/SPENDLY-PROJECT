@@ -1,16 +1,29 @@
 <?php
 include 'koneksi.php';
 
-$username = $_POST['username'] ?? '';
-$password = password_hash($_POST['password'] ?? '', PASSWORD_DEFAULT);
+$nama     = trim($_POST['registerNama'] ?? '');
+$email    = trim($_POST['registerEmail'] ?? '');
+$password = password_hash($_POST['registerPassword'] ?? '', PASSWORD_DEFAULT);
+$tanggal  = !empty($_POST['registerDate']) ? $_POST['registerDate'] : null;
+$no_telp  = !empty($_POST['registerTelp']) ? trim($_POST['registerTelp']) : null;
+$alamat   = !empty($_POST['registerAlamat']) ? trim($_POST['registerAlamat']) : null;
 
-$stmt = $koneksi->prepare("INSERT INTO users (username, password) VALUES (:username, :password)");
 try {
+    $stmt = $koneksi->prepare("
+        INSERT INTO profile_user (nama, email, password, tanggal, no_telp, alamat)
+        VALUES (:nama, :email, :password, :tanggal, :no_telp, :alamat)
+    ");
+
     $stmt->execute([
-        'username' => $username,
-        'password' => $password
+        'nama'     => $nama,
+        'email'    => $email,
+        'password' => $password,
+        'tanggal'  => $tanggal,
+        'no_telp'  => $no_telp,
+        'alamat'   => $alamat
     ]);
-    echo "<script>alert('Registrasi berhasil!'); window.location='index.php';</script>";
+
+    echo "<script>alert('Registrasi berhasil! Silakan login.'); window.location='index.php';</script>";
 } catch (PDOException $e) {
     echo "Gagal registrasi: " . $e->getMessage();
 }
