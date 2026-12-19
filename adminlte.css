@@ -16128,5 +16128,183 @@ fieldset legend {
     display: none !important;
   }
 }
+/* ==========================================================================
+   Spendly Custom Styles
+   ========================================================================== */
+/* ===== Sidebar Bersih Spendly ===== */
+.app-sidebar {
+  background: #ffffff !important;
+  border-right: 1px solid #ece9f6 !important;
+}
 
+.app-sidebar .sidebar-brand {
+  padding: 16px 18px 10px;
+  border-bottom: 0 !important;
+}
+
+.app-sidebar .brand-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #18182e;
+}
+
+.app-sidebar .brand-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #6d28d9;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-sidebar .sidebar-wrapper {
+  padding: 0 12px 14px;
+}
+
+.app-sidebar .nav-header {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #9b95b0;
+  padding: 12px 12px 4px;
+  margin-top: 6px;
+  border-top: 1px solid #f2effa;
+}
+
+.app-sidebar .nav-header:first-child {
+  border-top: 0;
+  margin-top: 0;
+}
+
+.app-sidebar .sidebar-menu .nav-link {
+  border-radius: 10px;
+  color: #5b5572;
+  padding: 8px 12px;
+  margin-bottom: 2px;
+  font-size: 0.87rem;
+}
+
+.app-sidebar .sidebar-menu .nav-link:hover {
+  background: #f7f5fc;
+  color: #18182e;
+}
+
+.app-sidebar .sidebar-menu .nav-link.active {
+  background: #f3e8ff !important;
+  color: #6d28d9 !important;
+  font-weight: 600;
+}
+
+.app-sidebar .sidebar-menu .nav-link.active .nav-icon {
+  color: #6d28d9 !important;
+}
+
+/* ===== Header Spendly ===== */
+.app-header.navbar {
+  background: #ffffff !important;
+  border: 1px solid #ece9f6 !important;
+  min-height: 58px;
+  padding: 6px 14px;
+}
+
+.app-header .user-menu .nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 5px !important;
+  border-radius: 999px;
+  background: #f8f7fc;
+  border: 1px solid #ece9f6;
+  color: #18182e !important;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.app-header .user-menu .nav-link:hover,
+.app-header .user-menu .nav-link.show {
+  background: #f3e8ff;
+  border-color: #ddd6fe;
+  color: #6d28d9 !important;
+}
+
+.app-header .user-menu .user-image {
+  width: 28px;
+  height: 28px;
+  margin-right: 0 !important;
+}
+
+.app-header .dropdown-menu {
+  border: 1px solid #ece9f6;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(24, 24, 46, 0.08);
+}
+
+.app-header .user-header.text-bg-primary {
+  background: #6d28d9 !important;
+  color: #ffffff !important;
+}
+
+@media (min-width: 992px) {
+  .app-header.navbar {
+    margin: 16px 16px 0;
+    border-radius: 20px;
+    box-shadow: 0 8px 24px rgba(24, 24, 46, 0.04);
+  }
+}
+/* ===== Kontras Tegas Spendly (Sidebar & Header) ===== */
+.app-sidebar {
+  background: #ffffff !important;
+  border-color: #dcd6ee !important;
+}
+
+.app-sidebar .nav-header {
+  color: #6b6385 !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border-top-color: #e6e1f4 !important;
+}
+
+.app-sidebar .sidebar-menu .nav-link,
+.app-sidebar .sidebar-menu .nav-link .nav-icon {
+  color: #2f2a44 !important;
+}
+
+.app-sidebar .sidebar-menu .nav-link:hover,
+.app-sidebar .sidebar-menu .nav-link:hover .nav-icon {
+  background: #f3effc !important;
+  color: #18182e !important;
+}
+
+.app-sidebar .sidebar-menu .nav-link.active,
+.app-sidebar .sidebar-menu .nav-link.active .nav-icon {
+  background: #ede4ff !important;
+  color: #5b21b6 !important;
+  font-weight: 600;
+}
+
+.app-header.navbar {
+  background: #ffffff !important;
+  border-color: #dcd6ee !important;
+}
+
+.app-header .user-menu .nav-link {
+  background: #f3effc !important;
+  border: 1px solid #d8cff0 !important;
+  color: #18182e !important;
+}
+
+.app-header .user-menu .nav-link:hover,
+.app-header .user-menu .nav-link.show {
+  background: #e9ddff !important;
+  border-color: #6d28d9 !important;
+  color: #5b21b6 !important;
+}
 /*# sourceMappingURL=adminlte.css.map */

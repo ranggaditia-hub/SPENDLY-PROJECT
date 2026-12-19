@@ -18,7 +18,7 @@
         </div>
         <!--end::Sidebar Brand-->
         <!--begin::Sidebar Search-->
-        <div class="sidebar-search" role="search">
+        <!-- <div class="sidebar-search" role="search">
           <label for="sidebar-search-input" class="visually-hidden">Filter menu</label>
           <input
             type="search"
@@ -32,7 +32,7 @@
           <p class="fs-7 text-secondary mt-2 mb-0" data-lte-search-empty role="status" hidden>
             No matching pages.
           </p>
-        </div>
+        </div> -->
         <!--end::Sidebar Search-->
         <!--begin::Sidebar Wrapper-->
         <div class="sidebar-wrapper">
@@ -52,33 +52,63 @@
                     <i class="nav-arrow bi bi-chevron-right"></i>
                   </p>
                 </a> -->
-                <ul class="nav nav-treeview">
+                <nav class="mt-2">
+                <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">
+                  <li class="nav-header">MAIN MENU</li>
                   <li class="nav-item">
-                    <a href="dashboard.php" class="nav-link">
-                      <i class="nav-icon bi bi-house"></i>
-                      <p>Home</p>
+                    <a href="dashboard.php" class="nav-link active">
+                      <i class="nav-icon bi bi-grid"></i>
+                      <p>Dashboard</p>
                     </a>
                   </li>
                   <li class="nav-item">
-                    <a href="profile.php" class="nav-link">
-                      <i class="nav-icon bi bi-people"></i>
-                      <p>Profile</p>
+                    <a href="transaksi.php" class="nav-link <?= $currentPage === 'transaksi.php' ? 'active' : '' ?>">
+                      <i class="nav-icon bi bi-arrow-left-right"></i>
+                      <p>Transactions</p>
                     </a>
                   </li>
                   <li class="nav-item">
-                    <a href="data.php" class="nav-link">
-                      <i class="nav-icon bi bi-circle"></i>
-                      <p>Data</p>
+                    <a href="dompetku.php" class="nav-link">
+                      <i class="nav-icon bi bi-wallet2"></i>
+                      <p>My Wallet</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="laporan.php" class="nav-link">
+                      <i class="nav-icon bi bi-bar-chart-line"></i>
+                      <p>Analytics</p>
+                    </a>
+                  </li>
+
+                  <li class="nav-header">FEATURES</li>
+                  <li class="nav-item">
+                    <a href="target.php" class="nav-link">
+                      <i class="nav-icon bi bi-piggy-bank"></i>
+                      <p>Savings</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="tagihan.php" class="nav-link">
+                      <i class="nav-icon bi bi-receipt"></i>
+                      <p>Bills</p>
+                    </a>
+                  </li>
+
+                  <li class="nav-header">GENERAL</li>
+                  <li class="nav-item">
+                    <a href="pengaturan.php" class="nav-link">
+                      <i class="nav-icon bi bi-gear"></i>
+                      <p>Settings</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="logout.php" class="nav-link">
+                      <i class="nav-icon bi bi-box-arrow-right"></i>
+                      <p>Log out</p>
                     </a>
                   </li>
                 </ul>
-              </li>
-              <li class="nav-item">
-                <a href="logout.php" class="nav-link">
-                  <i class="nav-icon bi bi-door-open"></i>
-                  <p>Log Out</p>
-                </a>
-              </li>
+              </nav>
               <!-- <li class="nav-item">
                 <a href="./generate/theme.html" class="nav-link">
                   <i class="nav-icon bi bi-palette"></i>
