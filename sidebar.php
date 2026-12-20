@@ -53,7 +53,7 @@ $currentPage = basename($currentPath ?: ($_SERVER['PHP_SELF'] ?? ''));
 
         <li class="nav-header">FEATURES</li>
         <li class="nav-item">
-          <a href="target.php" class="nav-link <?= $currentPage === 'target.php' ? 'active' : '' ?>">
+          <a href="saving.php" class="nav-link <?= $currentPage === 'target.php' ? 'active' : '' ?>">
             <i class="nav-icon bi bi-piggy-bank"></i>
             <p>Savings</p>
           </a>
