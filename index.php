@@ -105,77 +105,92 @@
   </head>
   <!--end::Head-->
   <!--begin::Body-->
-  <body class="login-page bg-body-secondary">
+  
+  <body class="login-page">
     <main class="login-box">
-      <img src="../img/AdminLTELogo.png" alt="AdminLTE Logo" class="login-logo-img" />
-      <h1 class="login-logo">
-        <b>SPENDLY</b>
-      </h1>
-      <!-- /.login-logo -->
-      <div class="card">
-        <div class="card-body login-card-body">
-          <p class="login-box-msg">Sign in to start your session</p>
-
+      <div class="login-card">
+        <!-- BRANDING -->
+        <section class="login-brand">
+          <div class="brand-icon">
+            <img src="assets/img/Spendlyputih-01.png" alt="Spendly Logo"> <!-- logo -->
+          </div>
+          <h2>Spendly.</h2>
+          <p>
+            Spend Wisely, Better Living.
+            Take control of your finances and
+            build better financial habits.
+          </p>
+        </section>
+        <!-- LOGIN FORM -->
+        <section class="login-form">
+          <h1>Welcome Back!</h1>
+          <p class="login-subtitle">
+            Sign in to continue to your account.
+          </p>
           <form action="action_login.php" method="post">
-            <label class="visually-hidden" for="loginEmail">Email</label>
-            <div class="input-group mb-3">
-              <input name="loginEmail" type="email" class="form-control" placeholder="Email" />
-              <div class="input-group-text">
-                <span class="bi bi-envelope"></span>
-              </div>
-            </div>
-            <label class="visually-hidden" for="loginPassword">Password</label>
+            <label for="loginEmail" class="form-label">
+              Email Address
+            </label>
             <div class="input-group mb-3">
               <input
+                id="loginEmail"
+                name="loginEmail"
+                type="email"
+                class="form-control"
+                placeholder="Enter your email"
+                required
+              />
+              <span class="input-group-text">
+                <i class="bi bi-envelope"></i>
+              </span>
+            </div>
+            <label for="loginPassword" class="form-label">
+              Password
+            </label>
+            <div class="input-group mb-3">
+              <input
+                id="loginPassword"
                 name="loginPassword"
                 type="password"
                 class="form-control"
-                placeholder="Password"
+                placeholder="Enter your password"
+                required
               />
-              <div class="input-group-text">
-                <span class="bi bi-lock-fill"></span>
-              </div>
+              <span class="input-group-text">
+                <i class="bi bi-lock"></i>
+              </span>
             </div>
-            <!--begin::Row-->
-            <div class="row">
-              <div class="col-8">
-                <div class="form-check">
-                  <input class="form-check-input" type="checkbox" value="" id="flexCheckDefault" />
-                  <label class="form-check-label" for="flexCheckDefault"> Remember Me </label>
-                </div>
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <div class="form-check">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  id="rememberMe"
+                />
+                <label class="form-check-label" for="rememberMe">
+                  Remember me
+                </label>
               </div>
-              <!-- /.col -->
-              <div class="col-4">
-                <div class="d-grid gap-2">
-                  <button type="submit" class="btn btn-primary">Sign In</button>
-                </div>
-              </div>
-              <!-- /.col -->
+              <a href="forgot-password.html">
+                Forgot password?
+              </a>
             </div>
-            <!--end::Row-->
+            <button
+              type="submit"
+              class="btn btn-spendly w-100"
+            >
+              Sign In <i class="bi bi-arrow-right ms-2"></i>
+            </button>
           </form>
-
-          <!-- <div class="social-auth-links text-center mb-3 d-grid gap-2">
-            <p>- OR -</p>
-            <a href="#" class="btn btn-primary">
-              <i class="bi bi-facebook me-2"></i> Sign in using Facebook
-            </a>
-            <a href="#" class="btn btn-danger">
-              <i class="bi bi-google me-2"></i> Sign in using Google
-            </a>
-          </div> -->
-          <!-- /.social-auth-links -->
-
-          <p class="mb-1">
-            <a href="forgot-password.html">I forgot my password</a>
+          <p class="text-center mt-4 mb-0">
+            Don't have an account?
+            <a href="register.php">Create Account</a>
           </p>
-          <p class="mb-0">
-            <a href="register.php" class="text-center"> Register a new membership </a>
-          </p>
-        </div>
-        <!-- /.login-card-body -->
+        </section>
       </div>
     </main>
+  </body>
+
     <!-- /.login-box -->
 
     <!--begin::Third Party Plugin(OverlayScrollbars)-->

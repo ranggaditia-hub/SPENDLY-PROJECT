@@ -105,103 +105,156 @@
   </head>
   <!--end::Head-->
   <!--begin::Body-->
-  <body class="register-page bg-body-secondary">
+  
+  <body class="register-page">
     <main class="register-box">
-      <h1 class="register-logo">
-        <a href="../index2.html"><b>Admin</b>LTE</a>
-      </h1>
-      <!-- /.register-logo -->
-      <div class="card">
-        <div class="card-body register-card-body">
-          <p class="register-box-msg">Register a new membership</p>
-
-          <form action="action_register.php" method="post">
-            <label class="visually-hidden" for="registerNama">Nama Lengkap</label>
-            <div class="input-group mb-3">
-              <input name="registerNama" type="text" class="form-control" placeholder="Nama Lengkap" />
-              <div class="input-group-text">
-                <span class="bi bi-person"></span>
-              </div>
-            </div>
-            <label class="visually-hidden" for="registerEmail">Email</label>
-            <div class="input-group mb-3">
-              <input name="registerEmail" type="email" class="form-control" placeholder="Email" />
-              <div class="input-group-text">
-                <span class="bi bi-envelope"></span>
-              </div>
-            </div>
-            <label class="visually-hidden" for="registerPassword">Password</label>
-            <div class="input-group mb-3">
-              <input
-                name="registerPassword"
-                type="password"
-                class="form-control"
-                placeholder="Password"
-              />
-              <div class="input-group-text">
-                <span class="bi bi-lock-fill"></span>
-              </div>
-            </div>
-            <label class="visually-hidden" for="registerDate">Tanggal Lahir</label>
-            <div class="input-group mb-3">
-              <input name="registerDate" type="date" class="form-control" placeholder="Tanggal Lahir" />
-              <div class="input-group-text">
-                <span class="bi bi-calendar"></span>
-              </div>
-            </div>
-            <label class="visually-hidden" for="registerTelp">No.Telp</label>
-            <div class="input-group mb-3">
-              <input name="registerTelp" type="number" class="form-control" placeholder="No.Telp" />
-              <div class="input-group-text">
-                <span class="bi bi-telephone"></span>
-              </div>
-            </div>
-            <label class="visually-hidden" for="registerAlamat">Alamat</label>
-            <div class="input-group mb-3">
-              <input name="registerAlamat" type="text" class="form-control" placeholder="Alamat" />
-              <div class="input-group-text">
-                <span class="bi bi-geo-alt-fill"></span>
-              </div>
-            </div>
-            <!--begin::Row-->
-            <div class="row">
-              <div class="col-8">
-                <div class="form-check">
-                  <input class="form-check-input" type="checkbox" value="" id="flexCheckDefault" />
-                  <label class="form-check-label" for="flexCheckDefault">
-                    I agree to the <a href="#">terms</a>
-                  </label>
-                </div>
-              </div>
-              <!-- /.col -->
-              <div class="col-4">
-                <div class="d-grid gap-2">
-                  <button type="submit" class="btn btn-primary">Register</button>
-                </div>
-              </div>
-              <!-- /.col -->
-            </div>
-            <!--end::Row-->
-          </form>
-
-          <!-- <div class="social-auth-links text-center mb-3 d-grid gap-2">
-            <p>- OR -</p>
-            <a href="#" class="btn btn-primary">
-              <i class="bi bi-facebook me-2"></i> Sign up using Facebook
-            </a>
-            <a href="#" class="btn btn-danger">
-              <i class="bi bi-google me-2"></i> Sign up using Google
-            </a>
-          </div> -->
-          <!-- /.social-auth-links -->
-
-          <p class="mb-0">
-            <a href="index.php" class="text-center"> I already have a membership </a>
+      <div class="register-card">
+        <!-- BRANDING -->
+        <section class="register-brand">
+          <img src="assets/img/Spendlyputih-01.png" alt="Spendly Logo">
+          <h2>Join Spendly.</h2>
+          <p>
+            Start your financial journey with us.
+            Organize your money, manage your
+            expenses, and build better habits.
           </p>
-        </div>
-        <!-- /.register-card-body -->
+        </section>
+        <!-- REGISTER FORM -->
+        <section class="register-form">
+          <h1>Create Account</h1>
+          <p class="register-subtitle">
+            Fill in your information to get started.
+          </p>
+          <form action="action_register.php" method="post">
+            <div class="register-grid">
+              <!-- NAMA -->
+              <div class="register-field">
+                <label class="form-label" for="registerNama">
+                  Full Name
+                </label>
+                <div class="input-group">
+                  <input
+                    id="registerNama"
+                    name="registerNama"
+                    type="text"
+                    class="form-control"
+                    placeholder="Your full name"
+                    required
+                  >
+                  <span class="input-group-text">
+                    <i class="bi bi-person"></i>
+                  </span>
+                </div>
+              </div>
+              <!-- EMAIL -->
+              <div class="register-field">
+                <label class="form-label" for="registerEmail">
+                  Email Address
+                </label>
+                <div class="input-group">
+                  <input
+                    id="registerEmail"
+                    name="registerEmail"
+                    type="email"
+                    class="form-control"
+                    placeholder="Your email"
+                    required
+                  >
+                  <span class="input-group-text">
+                    <i class="bi bi-envelope"></i>
+                  </span>
+                </div>
+              </div>
+              <!-- PASSWORD -->
+              <div class="register-field">
+                <label class="form-label" for="registerPassword">
+                  Password
+                </label>
+                <div class="input-group">
+                  <input
+                    id="registerPassword"
+                    name="registerPassword"
+                    type="password"
+                    class="form-control"
+                    placeholder="Create password"
+                    required
+                  >
+                  <span class="input-group-text">
+                    <i class="bi bi-lock"></i>
+                  </span>
+                </div>
+              </div>
+              <!-- TANGGAL LAHIR -->
+              <div class="register-field">
+                <label class="form-label" for="registerDate">
+                  Date of Birth
+                </label>
+                <div class="input-group">
+                  <input
+                    id="registerDate"
+                    name="registerDate"
+                    type="date"
+                    class="form-control"
+                  >
+                  <span class="input-group-text">
+                    <i class="bi bi-calendar"></i>
+                  </span>
+                </div>
+              </div>
+              <!-- TELEPON -->
+              <div class="register-field">
+                <label class="form-label" for="registerTelp">
+                  Phone Number
+                </label>
+                <div class="input-group">
+                  <input
+                    id="registerTelp"
+                    name="registerTelp"
+                    type="tel"
+                    class="form-control"
+                    placeholder="08xxxxxxxxxx"
+                  >
+                  <span class="input-group-text">
+                    <i class="bi bi-telephone"></i>
+                  </span>
+                </div>
+              </div>
+              <!-- ALAMAT -->
+              <div class="register-field">
+                <label class="form-label" for="registerAlamat">
+                  Address
+                </label>
+                <div class="input-group">
+                  <input
+                    id="registerAlamat"
+                    name="registerAlamat"
+                    type="text"
+                    class="form-control"
+                    placeholder="Your address"
+                  >
+                  <span class="input-group-text">
+                    <i class="bi bi-geo-alt"></i>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <button
+              type="submit"
+              class="btn btn-spendly w-100 mt-2"
+            >
+              Create Account
+              <i class="bi bi-arrow-right ms-2"></i>
+            </button>
+          </form>
+          <p class="text-center mt-4 mb-0">
+            Already have an account?
+            <a href="index.php">Sign In</a>
+          </p>
+        </section>
       </div>
     </main>
+  </body>
+
     <!-- /.register-box -->
 
     <!--begin::Third Party Plugin(OverlayScrollbars)-->

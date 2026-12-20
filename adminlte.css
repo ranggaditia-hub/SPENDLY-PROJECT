@@ -16308,3 +16308,363 @@ fieldset legend {
   color: #5b21b6 !important;
 }
 /*# sourceMappingURL=adminlte.css.map */
+
+/*/CSS LOGIN SPENDLY/*/
+body.login-page {
+    min-height: 100vh;
+    background: #f5f2fc !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 25px;
+  }
+
+  .login-box {
+    width: 900px !important;
+    max-width: 100%;
+    margin: 0 !important;
+  }
+
+  .login-card {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    background: white;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 15px 50px rgba(65, 35, 120, 0.12);
+  }
+
+  /* Branding kiri */
+  .login-brand {
+    background: linear-gradient(145deg, #5428a8, #8255dc);
+    color: white;
+    padding: 55px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .brand-icon {
+    font-size: 42px;
+    margin-bottom: 25px;
+  }
+
+  .brand-icon img {
+    width: 65px;
+    height: 65px;
+    object-fit: contain;
+    display: block;
+}
+
+  .login-brand h2 {
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 15px;
+  }
+
+  .login-brand p {
+    color: #e5dafa;
+    line-height: 1.7;
+  }
+
+  /* Form kanan */
+  .login-form {
+    padding: 55px 45px;
+  }
+
+  .login-form h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #302448;
+    margin-bottom: 8px;
+  }
+
+  .login-subtitle {
+    color: #898398;
+    margin-bottom: 30px;
+  }
+
+  .login-form .form-control {
+    border: 1px solid #e5e0ef;
+    padding: 12px;
+    background: #faf9fc;
+  }
+
+  .login-form .form-control:focus {
+    border-color: #8052d8;
+    box-shadow: 0 0 0 3px rgba(108, 60, 233, 0.12);
+  }
+
+  .login-form .input-group-text {
+    background: #faf9fc;
+    border-color: #e5e0ef;
+    color: #8052d8;
+  }
+
+  .btn-spendly {
+    background: #6c3ce9;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: 0.2s;
+  }
+
+  .btn-spendly:hover {
+    background: #5428b8;
+    color: white;
+  }
+
+  .login-form a {
+    color: #6c3ce9;
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .login-form a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 650px) {
+    .login-card {
+      grid-template-columns: 1fr;
+    }
+
+    .login-brand {
+      padding: 30px;
+    }
+
+    .login-brand h2 {
+      font-size: 25px;
+    }
+
+    .login-form {
+      padding: 35px 25px;
+    }
+  }
+  /* Label form */
+.login-form .form-label {
+    color: #302448 !important;
+    font-weight: 600;
+}
+
+/* Placeholder input */
+.login-form .form-control::placeholder {
+    color: #aaa3b8 !important;
+    opacity: 1;
+}
+
+/* Teks input */
+.login-form .form-control {
+    color: #302448 !important;
+}
+
+/* Remember me */
+.login-form .form-check-label {
+    color: #625b70 !important;
+}
+
+/* Teks registrasi */
+.login-form p {
+    color: #777184;
+}
+
+/* Checkbox */
+.login-form .form-check-input {
+    accent-color: #6c3ce9;
+}
+
+/* Deskripsi */
+.login-subtitle {
+    color: #777184 !important;
+}
+/*matiin autocolor login*/
+.login-form input:-webkit-autofill,
+.login-form input:-webkit-autofill:hover,
+.login-form input:-webkit-autofill:focus,
+.login-form input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #faf9fc inset !important;
+    -webkit-text-fill-color: #302448 !important;
+    caret-color: #302448;
+    transition: background-color 9999s ease-in-out 0s;
+}
+/*CSS buat register*/
+body.register-page {
+    min-height: 100vh;
+    background: #f5f2fc !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+  }
+
+  .register-box {
+    width: 1050px !important;
+    max-width: 100%;
+    margin: 0 !important;
+  }
+
+  .register-card {
+    display: grid;
+    grid-template-columns: 0.85fr 1.15fr;
+    background: white;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 15px 50px rgba(65, 35, 120, 0.12);
+  }
+
+  /* Branding */
+  .register-brand {
+    background: linear-gradient(145deg, #5428a8, #8255dc);
+    color: white;
+    padding: 45px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .register-brand img {
+    width: 75px;
+    height: 75px;
+    object-fit: contain;
+    margin-bottom: 25px;
+  }
+
+  .register-brand h2 {
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 15px;
+  }
+
+  .register-brand p {
+    color: #e5dafa;
+    line-height: 1.8;
+  }
+
+  /* Form */
+  .register-form {
+    padding: 40px 45px;
+  }
+
+  .register-form h1 {
+    color: #302448;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .register-subtitle {
+    color: #777184;
+    margin-bottom: 25px;
+  }
+
+  .register-form .form-label {
+    color: #302448;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 7px;
+  }
+
+  .register-form .form-control {
+    background: #faf9fc;
+    border: 1px solid #e5e0ef;
+    padding: 11px 12px;
+    color: #302448;
+  }
+
+  .register-form .form-control:focus {
+    border-color: #8052d8;
+    box-shadow: 0 0 0 3px rgba(108, 60, 233, 0.12);
+  }
+
+  .register-form .input-group-text {
+    background: #faf9fc;
+    border-color: #e5e0ef;
+    color: #8052d8;
+  }
+
+  .register-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+  }
+
+  .register-field {
+    margin-bottom: 16px;
+    min-width: 0;
+  }
+
+  .btn-spendly {
+    background: #6c3ce9;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: 0.2s;
+  }
+
+  .btn-spendly:hover {
+    background: #5428b8;
+    color: white;
+  }
+
+  .register-form a {
+    color: #6c3ce9;
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .register-form a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 700px) {
+    .register-card {
+      grid-template-columns: 1fr;
+    }
+
+    .register-brand {
+      padding: 30px;
+    }
+
+    .register-brand h2 {
+      font-size: 26px;
+    }
+
+    .register-form {
+      padding: 30px 25px;
+    }
+  }
+
+  @media (max-width: 450px) {
+    .register-grid {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+  /* Autofill browser */
+.register-form input:-webkit-autofill,
+.register-form input:-webkit-autofill:hover,
+.register-form input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #faf9fc inset !important;
+    -webkit-text-fill-color: #302448 !important;
+    caret-color: #302448;
+    transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Placeholder */
+.register-form .form-control::placeholder {
+    color: #aaa3b8 !important;
+    opacity: 1;
+}
+
+/* Teks bawah form */
+.register-form p {
+    color: #777184 !important;
+}
+
+.register-form p a {
+    color: #6c3ce9 !important;
+}
