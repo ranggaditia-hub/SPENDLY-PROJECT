@@ -9,7 +9,7 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-// Hanya menerima POST
+// Pastikan request POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: profil.php");
     exit;
@@ -30,22 +30,17 @@ if (
     exit;
 }
 
-// Ambil password dari form
 $password = $_POST['password'] ?? '';
 
 if ($password === '') {
-    $_SESSION['flash'] = [
-        'icon' => 'error',
-        'title' => 'Password Kosong',
-        'text' => 'Masukkan password terlebih dahulu.'
-    ];
-
+    $_SESSION['delete_error'] = 'Password tidak boleh kosong.';
     header("Location: profil.php");
     exit;
 }
 
 try {
-    // Ambil data akun pengguna
+
+    // Ambil data pengguna
     $stmt = $koneksi->prepare("
         SELECT id, password
         FROM profile_user
@@ -59,18 +54,9 @@ try {
 
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$user) {
-        throw new Exception('Akun tidak ditemukan.');
-    }
-
     // Verifikasi password
-    if (!password_verify($password, $user['password'])) {
-        $_SESSION['flash'] = [
-            'icon' => 'error',
-            'title' => 'Password Salah!',
-            'text' => 'Password yang kamu masukkan tidak sesuai.'
-        ];
-
+    if (!$user || !password_verify($password, $user['password'])) {
+        $_SESSION['delete_error'] = 'Password yang kamu masukkan salah.';
         header("Location: profil.php");
         exit;
     }
@@ -85,44 +71,31 @@ try {
         'id' => $user['id']
     ]);
 
-    // Hapus session lama
+    // Kosongkan session lama
     $_SESSION = [];
 
-    if (ini_get("session.use_cookies")) {
-        $params = session_get_cookie_params();
+    // Regenerasi ID session
+    session_regenerate_id(true);
 
-        setcookie(
-            session_name(),
-            '',
-            time() - 42000,
-            $params['path'],
-            $params['domain'],
-            $params['secure'],
-            $params['httponly']
-        );
-    }
-
-    session_destroy();
-
-    // Buat session baru untuk pesan keberhasilan
-    session_start();
-
+    // Buat notifikasi
     $_SESSION['flash'] = [
         'icon' => 'success',
         'title' => 'Account Deleted',
         'text' => 'Akun Spendly kamu berhasil dihapus.'
     ];
 
+    // Redirect ke halaman login
     header("Location: index.php");
     exit;
 
-} catch (Exception $e) {
+} catch (Throwable $e) {
+
     error_log($e->getMessage());
 
     $_SESSION['flash'] = [
         'icon' => 'error',
         'title' => 'Gagal Menghapus Akun',
-        'text' => 'Akun tidak dapat dihapus. Periksa apakah masih ada data terkait.'
+        'text' => 'Akun tidak dapat dihapus. Silakan coba kembali.'
     ];
 
     header("Location: profil.php");

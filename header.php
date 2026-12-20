@@ -1,8 +1,11 @@
 
 <?php
-$fotoProfil = !empty($_SESSION['foto_profil'])
-    ? $_SESSION['foto_profil']
-    : 'assets/img/user2-160x160.jpg';
+$namaUser = $_SESSION['nama'] ?? 'User';
+$namaInisial = strtoupper(substr(trim($namaUser), 0, 1));
+
+if ($namaInisial === '') {
+    $namaInisial = 'U';
+}
 ?>
 
 <nav class="app-header navbar navbar-expand bg-body">
@@ -16,14 +19,22 @@ $fotoProfil = !empty($_SESSION['foto_profil'])
                 <a href="#" class="nav-link dropdown-toggle"
                    data-bs-toggle="dropdown">
 
-                    <img
-                        src="<?= htmlspecialchars($fotoProfil, ENT_QUOTES, 'UTF-8') ?>"
-                        class="user-image rounded-circle shadow"
-                        alt="Profile Picture"
+                    <span
+                        class="user-image rounded-circle shadow d-inline-flex align-items-center justify-content-center"
+                        style="
+                            width:35px;
+                            height:35px;
+                            background:linear-gradient(135deg, #6c3ce9, #a78bfa);
+                            color:white;
+                            font-weight:700;
+                            font-size:15px;
+                        "
                     >
+                        <?= htmlspecialchars($namaInisial, ENT_QUOTES, 'UTF-8') ?>
+                    </span>
 
                     <span class="d-none d-xl-inline">
-                        <?= htmlspecialchars($_SESSION['nama'] ?? 'User', ENT_QUOTES, 'UTF-8') ?>
+                        <?= htmlspecialchars($namaUser, ENT_QUOTES, 'UTF-8') ?>
                     </span>
 
                 </a>
@@ -31,17 +42,26 @@ $fotoProfil = !empty($_SESSION['foto_profil'])
                 <!-- Dropdown Menu -->
                 <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
 
-                    <!-- User Image -->
+                    <!-- User Header -->
                     <li class="user-header text-bg-primary">
 
-                        <img
-                            src="<?= htmlspecialchars($fotoProfil, ENT_QUOTES, 'UTF-8') ?>"
-                            class="rounded-circle shadow"
-                            alt="Profile Picture"
+                        <div
+                            class="rounded-circle shadow d-flex align-items-center justify-content-center mx-auto"
+                            style="
+                                width:90px;
+                                height:90px;
+                                background:rgba(255,255,255,0.2);
+                                border:3px solid white;
+                                color:white;
+                                font-size:36px;
+                                font-weight:700;
+                            "
                         >
+                            <?= htmlspecialchars($namaInisial, ENT_QUOTES, 'UTF-8') ?>
+                        </div>
 
                         <p>
-                            <?= htmlspecialchars($_SESSION['nama'] ?? 'User', ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars($namaUser, ENT_QUOTES, 'UTF-8') ?>
                             <small>Spendly Member</small>
                         </p>
 
