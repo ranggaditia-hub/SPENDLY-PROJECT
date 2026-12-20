@@ -58,20 +58,8 @@ $currentPage = basename($currentPath ?: ($_SERVER['PHP_SELF'] ?? ''));
             <p>Savings</p>
           </a>
         </li>
-        <li class="nav-item">
-          <a href="tagihan.php" class="nav-link <?= $currentPage === 'tagihan.php' ? 'active' : '' ?>">
-            <i class="nav-icon bi bi-receipt"></i>
-            <p>Bills</p>
-          </a>
-        </li>
 
         <li class="nav-header">GENERAL</li>
-        <li class="nav-item">
-          <a href="pengaturan.php" class="nav-link <?= $currentPage === 'pengaturan.php' ? 'active' : '' ?>">
-            <i class="nav-icon bi bi-gear"></i>
-            <p>Settings</p>
-          </a>
-        </li>
         <li class="nav-item">
           <a href="logout.php" class="nav-link">
             <i class="nav-icon bi bi-box-arrow-right"></i>
