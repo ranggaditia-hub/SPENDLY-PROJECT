@@ -123,7 +123,7 @@
         </section>
         <!-- LOGIN FORM -->
         <section class="login-form">
-          <h1>Welcome Back!</h1>
+          <h1>Welcome!</h1>
           <p class="login-subtitle">
             Sign in to continue to your account.
           </p>
@@ -161,19 +161,6 @@
               </span>
             </div>
             <div class="d-flex justify-content-between align-items-center mb-4">
-              <div class="form-check">
-                <input
-                  class="form-check-input"
-                  type="checkbox"
-                  id="rememberMe"
-                />
-                <label class="form-check-label" for="rememberMe">
-                  Remember me
-                </label>
-              </div>
-              <a href="forgot-password.html">
-                Forgot password?
-              </a>
             </div>
             <button
               type="submit"
