@@ -9,7 +9,7 @@ $currentPage = basename($currentPath ?: ($_SERVER['PHP_SELF'] ?? ''));
       <img
         src="assets/img/spendly-01.png"
         alt="Spendly Logo"
-        class="brand-image opacity-75 shadow"
+        class="brand-image opacity-75"
       />
       <span style="color: #6d28d9 !important; font-weight: bold;">SPENDLY</span>
     </a>
