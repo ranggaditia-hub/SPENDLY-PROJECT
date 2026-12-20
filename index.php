@@ -1,3 +1,6 @@
+<?php
+session_start();
+?>
 <!doctype html>
 <html lang="en">
   <!--begin::Head-->
@@ -176,8 +179,7 @@
         </section>
       </div>
     </main>
-  </body>
-
+    
     <!-- /.login-box -->
 
     <!--begin::Third Party Plugin(OverlayScrollbars)-->
@@ -236,6 +238,20 @@
     <!--end::Color Mode Toggle-->
 
     <!--end::Script-->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <?php if (isset($_SESSION['flash'])): ?>
+    <script>
+    Swal.fire({
+        icon: <?= json_encode($_SESSION['flash']['icon']) ?>,
+        title: <?= json_encode($_SESSION['flash']['title']) ?>,
+        text: <?= json_encode($_SESSION['flash']['text']) ?>,
+        confirmButtonColor: '#6c3ce9'
+    });
+    </script>
+    <?php
+    unset($_SESSION['flash']);
+    endif;
+    ?>
   </body>
   <!--end::Body-->
 </html>

@@ -1,4 +1,6 @@
+
 <?php
+session_start();
 include 'koneksi.php';
 
 $nama     = trim($_POST['registerNama'] ?? '');
@@ -23,8 +25,23 @@ try {
         'alamat'   => $alamat
     ]);
 
-    echo "<script>alert('Registrasi berhasil! Silakan login.'); window.location='index.php';</script>";
+        $_SESSION['flash'] = [
+        'icon' => 'success',
+        'title' => 'Registrasi Berhasil!',
+        'text' => 'Akun kamu berhasil dibuat. Silakan login.'
+    ];
+
+    header("Location: index.php");
+    exit;
+
 } catch (PDOException $e) {
-    echo "Gagal registrasi: " . $e->getMessage();
+    $_SESSION['flash'] = [
+        'icon' => 'error',
+        'title' => 'Registrasi Gagal!',
+        'text' => 'Terjadi kesalahan. Silakan coba lagi.'
+    ];
+
+    header("Location: register.php");
+    exit;
 }
 ?>
