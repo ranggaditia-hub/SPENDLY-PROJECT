@@ -20,6 +20,7 @@ try {
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['nama']    = $user['nama'];
         $_SESSION['email']   = $user['email'];
+        $_SESSION['foto_profil'] = $user['foto_profil'] ?? null;
         header("Location: dashboard.php");
         exit;
     } else {
