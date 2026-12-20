@@ -139,6 +139,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // DELETE GOAL
+
+    elseif ($action === 'delete_goal') {
+
+        $savingId = filter_input(INPUT_POST, 'saving_id', FILTER_VALIDATE_INT);
+
+        if (!$savingId) {
+
+            $_SESSION['flash_message'] = 'Invalid saving goal.';
+            $_SESSION['flash_type'] = 'danger';
+
+        } else {
+
+            $stmt = $koneksi->prepare("
+                DELETE FROM savings
+                WHERE id = :id
+                AND user_id = :user_id
+            ");
+
+            $stmt->execute([
+                ':id' => $savingId,
+                ':user_id' => $userId
+            ]);
+
+            if ($stmt->rowCount() > 0) {
+                $_SESSION['flash_message'] = 'Saving goal deleted successfully!';
+                $_SESSION['flash_type'] = 'success';
+            } else {
+                $_SESSION['flash_message'] = 'Saving goal not found.';
+                $_SESSION['flash_type'] = 'danger';
+            }
+        }
+    }
+
     header("Location: saving.php");
     exit;
 }
@@ -180,10 +214,8 @@ foreach ($savings as $saving) {
 
     <title>SPENDLY | My Savings</title>
 
-    <!-- ADMINLTE CSS -->
     <link rel="stylesheet" href="adminlte.css">
 
-    <!-- BOOTSTRAP ICONS -->
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
 
@@ -380,6 +412,7 @@ foreach ($savings as $saving) {
 
                                 $goalId = (int)$saving['id'];
                                 $detailModal = 'detailModal' . $goalId;
+                                $deleteModal = 'deleteModal' . $goalId;
 
                             ?>
 
@@ -448,6 +481,8 @@ foreach ($savings as $saving) {
 
                                         </div>
 
+                                        <!-- ACTION BUTTONS -->
+
                                         <div class="d-flex gap-2 mt-3">
 
                                             <button class="btn btn-sm saving-purple rounded-3 px-3"
@@ -465,6 +500,14 @@ foreach ($savings as $saving) {
                                                     data-bs-target="#<?= $detailModal; ?>">
 
                                                 View Details
+
+                                            </button>
+
+                                            <button class="btn btn-sm btn-outline-danger rounded-3"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#<?= $deleteModal; ?>">
+
+                                                <i class="bi bi-trash"></i>
 
                                             </button>
 
@@ -619,6 +662,73 @@ foreach ($savings as $saving) {
                                             </button>
 
                                         </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <!-- DELETE CONFIRMATION MODAL -->
+
+                            <div class="modal fade"
+                                 id="<?= $deleteModal; ?>"
+                                 tabindex="-1">
+
+                                <div class="modal-dialog modal-dialog-centered">
+
+                                    <div class="modal-content border-0 rounded-4">
+
+                                        <form method="POST" action="saving.php">
+
+                                            <input type="hidden"
+                                                   name="csrf_token"
+                                                   value="<?= e($_SESSION['csrf_token']); ?>">
+
+                                            <input type="hidden"
+                                                   name="action"
+                                                   value="delete_goal">
+
+                                            <input type="hidden"
+                                                   name="saving_id"
+                                                   value="<?= $goalId; ?>">
+
+                                            <div class="modal-body text-center p-4">
+
+                                                <i class="bi bi-exclamation-circle text-danger"
+                                                   style="font-size:48px;"></i>
+
+                                                <h5 class="fw-bold mt-3">
+                                                    Delete Saving Goal?
+                                                </h5>
+
+                                                <p class="text-secondary mb-0">
+                                                    Are you sure you want to delete
+                                                    <strong><?= e($saving['saving_name']); ?></strong>?
+                                                </p>
+
+                                                <p class="text-danger small mt-2">
+                                                    This action cannot be undone.
+                                                </p>
+
+                                            </div>
+
+                                            <div class="modal-footer border-0 justify-content-center">
+
+                                                <button type="button"
+                                                        class="btn btn-light rounded-3 px-4"
+                                                        data-bs-dismiss="modal">
+                                                    Cancel
+                                                </button>
+
+                                                <button type="submit"
+                                                        class="btn btn-danger rounded-3 px-4">
+                                                    Delete Goal
+                                                </button>
+
+                                            </div>
+
+                                        </form>
 
                                     </div>
 
