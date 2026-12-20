@@ -164,7 +164,7 @@
       <div class="row g-3 mb-4">
 
         <!-- Total Savings -->
-        <div class="col-lg-4 col-md-6 col-12">
+        <div class="col-12">
           <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body p-4">
               <i class="bi bi-piggy-bank fs-3"
@@ -191,11 +191,14 @@
     </p>
   </div>
 
-  <button class="btn text-white rounded-3"
-          style="background:#7828e8;">
-    <i class="bi bi-plus-lg me-1"></i>
-    Add New Goal
-  </button>
+<button class="btn text-white rounded-3 px-3"
+        style="background:#7828e8;"
+        data-bs-toggle="modal"
+        data-bs-target="#addGoalModal">
+  <i class="bi bi-plus-lg me-1"></i>
+  Add New Goal
+</button>
+
 </div>
 
 <div class="row g-3 mb-4">
@@ -236,10 +239,28 @@
           <small class="text-secondary">Deadline: Mar 2027</small>
         </div>
 
+        <div class="d-flex gap-2 mt-3">
+
+        <button class="btn btn-sm text-white rounded-3 px-3"
+                style="background:#7828e8;"
+                data-bs-toggle="modal"
+                data-bs-target="#addMoneyModal">
+            <i class="bi bi-plus-circle me-1"></i>
+            Add Money
+        </button>
+
+        <button class="btn btn-sm btn-outline-secondary rounded-3 px-3"
+                data-bs-toggle="modal"
+                data-bs-target="#laptopDetailModal">
+            View Details
+        </button>
+
+        </div>
+
       </div>
     </div>
   </div>
-
+    
   <!-- Goal 2 -->
   <div class="col-lg-4 col-md-6 col-12">
     <div class="card border-0 shadow-sm rounded-4 h-100">
@@ -273,6 +294,24 @@
         <div class="d-flex justify-content-between">
           <small class="text-success fw-semibold">60% saved</small>
           <small class="text-secondary">Deadline: Jun 2027</small>
+        </div>
+
+        <div class="d-flex gap-2 mt-3">
+
+        <button class="btn btn-sm text-white rounded-3 px-3"
+                style="background:#7828e8;"
+                data-bs-toggle="modal"
+                data-bs-target="#addMoneyModal">
+            <i class="bi bi-plus-circle me-1"></i>
+            Add Money
+        </button>
+
+        <button class="btn btn-sm btn-outline-secondary rounded-3 px-3"
+                data-bs-toggle="modal"
+                data-bs-target="#holidayDetailModal">
+            View Details
+        </button>
+
         </div>
 
       </div>
@@ -314,47 +353,354 @@
           <small class="text-secondary">Deadline: Dec 2027</small>
         </div>
 
+        <div class="d-flex gap-2 mt-3">
+
+        <button class="btn btn-sm text-white rounded-3 px-3"
+                style="background:#7828e8;"
+                data-bs-toggle="modal"
+                data-bs-target="#addMoneyModal">
+            <i class="bi bi-plus-circle me-1"></i>
+            Add Money
+        </button>
+
+        <button class="btn btn-sm btn-outline-secondary rounded-3 px-3"
+                data-bs-toggle="modal"
+                data-bs-target="#emergencyDetailModal">
+            View Details
+        </button>
+
+        </div>
+
       </div>
     </div>
   </div>
 
-</div>
+<!-- Add New Goal Modal -->
+<div class="modal fade" id="addGoalModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
 
-        <!-- Active Goals -->
-        <div class="col-lg-4 col-md-6 col-12">
-          <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-body p-4">
-              <i class="bi bi-bullseye fs-3 text-primary"></i>
-              <p class="text-secondary mt-3 mb-1">
-                Active Goals
-              </p>
-              <h3 class="fw-bold mb-2">3 Goals</h3>
-              <small class="text-secondary">
-                Goals currently in progress
-              </small>
-            </div>
-          </div>
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">Create Saving Goal</h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Goal Name</label>
+          <input type="text" class="form-control"
+                 placeholder="Example: Buy a New Laptop">
         </div>
 
-        <!-- Completed Goals -->
-        <div class="col-lg-4 col-md-6 col-12">
-          <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-body p-4">
-              <i class="bi bi-check-circle fs-3 text-success"></i>
-              <p class="text-secondary mt-3 mb-1">
-                Completed Goals
-              </p>
-              <h3 class="fw-bold mb-2">2 Goals</h3>
-              <small class="text-success">
-                Successfully achieved
-              </small>
-            </div>
-          </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Target Amount (Rp)</label>
+          <input type="number" class="form-control"
+                 placeholder="Enter target amount">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Initial Savings (Rp)</label>
+          <input type="number" class="form-control"
+                 placeholder="Enter initial savings">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Target Date</label>
+          <input type="date" class="form-control">
+        </div>
+      </div>
+
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light"
+                data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn text-white"
+                style="background:#7828e8;">
+          Create Goal
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- End Add New Goal Modal -->
+
+<!-- Add Money Modal -->
+<div class="modal fade" id="addMoneyModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
+
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">Add Money to Savings</h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Select Saving Goal</label>
+          <select class="form-select">
+            <option value="">Choose your goal</option>
+            <option>Buy a New Laptop</option>
+            <option>Holiday Fund</option>
+            <option>Emergency Fund</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Amount (Rp)</label>
+          <input type="number" class="form-control"
+                 placeholder="Enter amount">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Date</label>
+          <input type="date" class="form-control">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Note (Optional)</label>
+          <textarea class="form-control" rows="2"
+                    placeholder="Add a note..."></textarea>
         </div>
 
       </div>
 
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light"
+                data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn text-white"
+                style="background:#7828e8;">
+          Add Money
+        </button>
+      </div>
+
     </div>
+  </div>
+</div>
+<!-- End Add Money Modal -->
+
+<!-- Laptop Detail Modal -->
+<div class="modal fade" id="laptopDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
+
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">Saving Goal Details</h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body px-4">
+
+        <div class="text-center mb-4">
+          <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center"
+               style="width:60px;height:60px;background:#f0e8ff;">
+            <i class="bi bi-laptop fs-3" style="color:#7828e8;"></i>
+          </div>
+          <h5 class="fw-bold mt-3 mb-1">Buy a New Laptop</h5>
+          <p class="text-secondary small mb-0">Personal Saving Goal</p>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6">
+            <div class="p-3 rounded-3" style="background:#f7f4fc;">
+              <small class="text-secondary">Total Saved</small>
+              <h6 class="fw-bold mt-1 mb-0">Rp6.000.000</h6>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <div class="p-3 rounded-3" style="background:#f7f4fc;">
+              <small class="text-secondary">Target Amount</small>
+              <h6 class="fw-bold mt-1 mb-0">Rp10.000.000</h6>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="fw-semibold">Saving Progress</span>
+            <span class="fw-bold" style="color:#7828e8;">60%</span>
+          </div>
+          <div class="progress" style="height:10px;">
+            <div class="progress-bar"
+                 style="width:60%;background:#7828e8;"></div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-secondary">Remaining Amount</span>
+          <strong>Rp4.000.000</strong>
+        </div>
+
+        <div class="d-flex justify-content-between py-2">
+          <span class="text-secondary">Target Date</span>
+          <strong>March 2027</strong>
+        </div>
+
+      </div>
+
+      <div class="modal-footer border-0">
+        <button class="btn text-white rounded-3 px-4"
+                style="background:#7828e8;"
+                data-bs-dismiss="modal">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- End Laptop Detail Modal -->
+
+<!-- Holiday Detail Modal -->
+<div class="modal fade" id="holidayDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
+
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">Saving Goal Details</h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body px-4">
+
+        <div class="text-center mb-4">
+          <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center"
+               style="width:60px;height:60px;background:#f0e8ff;">
+            <i class="bi bi-airplane fs-3" style="color:#7828e8;"></i>
+          </div>
+          <h5 class="fw-bold mt-3 mb-1">Holiday Fund</h5>
+          <p class="text-secondary small mb-0">Personal Saving Goal</p>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6">
+            <div class="p-3 rounded-3" style="background:#f7f4fc;">
+              <small class="text-secondary">Total Saved</small>
+              <h6 class="fw-bold mt-1 mb-0">Rp3.000.000</h6>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3" style="background:#f7f4fc;">
+              <small class="text-secondary">Target Amount</small>
+              <h6 class="fw-bold mt-1 mb-0">Rp5.000.000</h6>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="fw-semibold">Saving Progress</span>
+            <span class="fw-bold" style="color:#7828e8;">60%</span>
+          </div>
+          <div class="progress" style="height:10px;">
+            <div class="progress-bar"
+                 style="width:60%;background:#7828e8;"></div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-secondary">Remaining Amount</span>
+          <strong>Rp2.000.000</strong>
+        </div>
+
+        <div class="d-flex justify-content-between py-2">
+          <span class="text-secondary">Target Date</span>
+          <strong>June 2027</strong>
+        </div>
+
+      </div>
+
+      <div class="modal-footer border-0">
+        <button class="btn text-white rounded-3 px-4"
+                style="background:#7828e8;"
+                data-bs-dismiss="modal">Close</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- End Holiday Detail Modal -->
+
+<!-- Emergency Detail Modal -->
+<div class="modal fade" id="emergencyDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
+
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">Saving Goal Details</h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body px-4">
+
+        <div class="text-center mb-4">
+          <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center"
+               style="width:60px;height:60px;background:#f0e8ff;">
+            <i class="bi bi-shield-check fs-3" style="color:#7828e8;"></i>
+          </div>
+          <h5 class="fw-bold mt-3 mb-1">Emergency Fund</h5>
+          <p class="text-secondary small mb-0">Personal Saving Goal</p>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6">
+            <div class="p-3 rounded-3" style="background:#f7f4fc;">
+              <small class="text-secondary">Total Saved</small>
+              <h6 class="fw-bold mt-1 mb-0">Rp4.000.000</h6>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <div class="p-3 rounded-3" style="background:#f7f4fc;">
+              <small class="text-secondary">Target Amount</small>
+              <h6 class="fw-bold mt-1 mb-0">Rp10.000.000</h6>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="fw-semibold">Saving Progress</span>
+            <span class="fw-bold" style="color:#7828e8;">40%</span>
+          </div>
+
+          <div class="progress" style="height:10px;">
+            <div class="progress-bar"
+                 style="width:40%;background:#7828e8;"></div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-secondary">Remaining Amount</span>
+          <strong>Rp6.000.000</strong>
+        </div>
+
+        <div class="d-flex justify-content-between py-2">
+          <span class="text-secondary">Target Date</span>
+          <strong>December 2027</strong>
+        </div>
+
+      </div>
+
+      <div class="modal-footer border-0">
+        <button class="btn text-white rounded-3 px-4"
+                style="background:#7828e8;"
+                data-bs-dismiss="modal">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- End Emergency Detail Modal -->
+
   </div>
 
 </main>
