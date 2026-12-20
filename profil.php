@@ -62,6 +62,40 @@ unset($_SESSION['delete_error']);
 
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
+
+    <style>
+        .locked-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #6c3ce9;
+            background: rgba(108, 60, 233, 0.10);
+            border: 1px solid rgba(108, 60, 233, 0.20);
+            padding: 4px 9px;
+            border-radius: 20px;
+        }
+
+        .locked-field {
+            background-color: #f5f5f7 !important;
+            cursor: not-allowed;
+        }
+
+        .locked-info {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 12px;
+            color: #777;
+            margin-top: 7px;
+        }
+
+        .locked-info i {
+            color: #6c3ce9;
+            margin-top: 2px;
+        }
+    </style>
 </head>
 
 <body>
@@ -82,7 +116,6 @@ unset($_SESSION['delete_error']);
         <div class="text-center mb-4">
 
             <div class="mb-3">
-
                 <div class="rounded-circle shadow d-flex align-items-center justify-content-center mx-auto"
                      style="
                         width:120px;
@@ -96,7 +129,6 @@ unset($_SESSION['delete_error']);
                     <?= htmlspecialchars($namaInisial, ENT_QUOTES, 'UTF-8') ?>
 
                 </div>
-
             </div>
 
             <h4>
@@ -144,32 +176,60 @@ unset($_SESSION['delete_error']);
             <!-- EMAIL -->
             <div class="mb-3">
 
-                <label class="form-label">
-                    Email
+                <label class="form-label d-flex justify-content-between align-items-center">
+                    Email Address
+
+                    <span class="locked-badge">
+                        <i class="bi bi-lock-fill"></i>
+                        Cannot be changed
+                    </span>
                 </label>
 
                 <input
                     type="email"
-                    class="form-control"
+                    class="form-control locked-field"
                     value="<?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8') ?>"
                     readonly
+                    aria-readonly="true"
                 >
+
+                <div class="locked-info">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <span>
+                        Email address is permanent and cannot be changed
+                        through profile settings.
+                    </span>
+                </div>
 
             </div>
 
             <!-- DATE OF BIRTH -->
             <div class="mb-3">
 
-                <label class="form-label">
+                <label class="form-label d-flex justify-content-between align-items-center">
                     Date of Birth
+
+                    <span class="locked-badge">
+                        <i class="bi bi-lock-fill"></i>
+                        Cannot be changed
+                    </span>
                 </label>
 
                 <input
                     type="text"
-                    class="form-control"
+                    class="form-control locked-field"
                     value="<?= htmlspecialchars($user['tanggal'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                     readonly
+                    aria-readonly="true"
                 >
+
+                <div class="locked-info">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <span>
+                        Date of birth is permanent and cannot be changed
+                        through profile settings.
+                    </span>
+                </div>
 
             </div>
 
@@ -312,13 +372,11 @@ unset($_SESSION['delete_error']);
                         >
 
                         <div class="invalid-feedback">
-
                             <?= htmlspecialchars(
                                 $deleteError ?? 'Password yang kamu masukkan salah.',
                                 ENT_QUOTES,
                                 'UTF-8'
                             ) ?>
-
                         </div>
 
                     </div>
@@ -364,14 +422,12 @@ unset($_SESSION['delete_error']);
 <?php if ($flash): ?>
 
 <script>
-
 Swal.fire({
     icon: <?= json_encode($flash['icon']) ?>,
     title: <?= json_encode($flash['title']) ?>,
     text: <?= json_encode($flash['text']) ?>,
     confirmButtonColor: '#6c3ce9'
 });
-
 </script>
 
 <?php endif; ?>
@@ -381,13 +437,11 @@ Swal.fire({
 <?php if ($deleteError): ?>
 
 <script>
-
 const deleteModal = new bootstrap.Modal(
     document.getElementById('deleteAccountModal')
 );
 
 deleteModal.show();
-
 </script>
 
 <?php endif; ?>
