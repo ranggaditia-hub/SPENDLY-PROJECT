@@ -7,11 +7,11 @@ $currentPage = basename($currentPath ?: ($_SERVER['PHP_SELF'] ?? ''));
   <div class="sidebar-brand">
     <a href="dashboard.php" class="brand-link">
       <img
-        src="assets/img/AdminLTELogo.png"
+        src="assets/img/spendly-01.png"
         alt="Spendly Logo"
         class="brand-image opacity-75 shadow"
       />
-      <span class="brand-text fw-bold text-dark">SPENDLY</span>
+      <span style="color: #6d28d9 !important; font-weight: bold;">SPENDLY</span>
     </a>
   </div>
   <!--end::Sidebar Brand-->

@@ -1,12 +1,12 @@
 <footer class="app-footer">
         <!--begin::To the end-->
-        <div class="float-end d-none d-sm-inline">Anything you want</div>
+        <!-- <div class="float-end d-none d-sm-inline">Anything you want</div> -->
         <!--end::To the end-->
         <!--begin::Copyright-->
-        <strong>
-          Copyright &copy; 2014-2026&nbsp;
-          <a href="https://adminlte.io" class="text-decoration-none">AdminLTE.io</a>.
+        <strong class="brand-footer" style="color: #6d28d9 !important;">
+          <i class="bi bi-wallet2"></i> Spendly |
+          <!-- <a></a>. -->
         </strong>
-        All rights reserved.
+        <span>Smart Spending, Better Living.</span>
         <!--end::Copyright-->
       </footer>
