@@ -136,14 +136,14 @@
           include('sidebar.php');
         ?>
       <!--end::Sidebar-->
-      <!--begin::App Main-->
-      
+<!-- BUKA: APP MAIN -->
 <main class="app-main">
 
-  <!-- Analytics Header -->
+  <!-- BUKA: ANALYTICS HEADER -->
   <div class="app-content-header">
     <div class="container-fluid">
       <div class="row align-items-center">
+
         <div class="col-sm-6">
           <h1 class="mb-1 fs-3 fw-bold">Analytics</h1>
           <p class="text-secondary mb-0">
@@ -159,14 +159,18 @@
             <option>October 2026</option>
           </select>
         </div>
+
       </div>
     </div>
   </div>
-
+  <!-- TUTUP: ANALYTICS HEADER -->
+  <!-- BUKA: APP CONTENT -->
   <div class="app-content">
+
+    <!-- BUKA: CONTAINER FLUID -->
     <div class="container-fluid">
 
-      <!-- Summary -->
+      <!-- BUKA: SUMMARY -->
       <h5 class="fw-bold mb-3">Ringkasan Periode</h5>
 
       <div class="row g-3 mb-4">
@@ -217,9 +221,12 @@
         </div>
 
       </div>
+      <!-- TUTUP: SUMMARY -->
 
-      <!-- Financial Comparison -->
+
+      <!-- BUKA: FINANCIAL COMPARISON -->
       <div class="card border-0 shadow-sm rounded-4 mb-4">
+
         <div class="card-header bg-white border-0 px-4 pt-4">
           <h5 class="fw-bold mb-1">Perbandingan Keuangan</h5>
           <p class="text-secondary small mb-0">
@@ -232,13 +239,18 @@
             <canvas id="comparisonChart"></canvas>
           </div>
         </div>
-      </div>
 
-      <!-- Expense Category -->
+      </div>
+      <!-- TUTUP: FINANCIAL COMPARISON -->
+
+
+      <!-- BUKA: EXPENSE CATEGORY & FINANCIAL INSIGHT -->
       <div class="row g-3 mb-4">
 
+        <!-- EXPENSE CATEGORY -->
         <div class="col-lg-6">
           <div class="card border-0 shadow-sm rounded-4 h-100">
+
             <div class="card-header bg-white border-0 px-4 pt-4">
               <h5 class="fw-bold mb-1">
                 Pengeluaran Berdasarkan Kategori
@@ -253,12 +265,16 @@
                 <canvas id="expenseCategoryChart"></canvas>
               </div>
             </div>
+
           </div>
         </div>
+        <!-- TUTUP: EXPENSE CATEGORY -->
 
-        <!-- Financial Insight -->
+
+        <!-- FINANCIAL INSIGHT -->
         <div class="col-lg-6">
           <div class="card border-0 shadow-sm rounded-4 h-100">
+
             <div class="card-header bg-white border-0 px-4 pt-4">
               <h5 class="fw-bold mb-1">Financial Insight</h5>
               <p class="text-secondary small mb-0">
@@ -267,6 +283,7 @@
             </div>
 
             <div class="card-body p-4">
+
               <div class="p-3 rounded-3 mb-3"
                    style="background: #f4edff;">
                 <i class="bi bi-lightbulb fs-4"
@@ -287,43 +304,59 @@
                   dengan anggaran yang sudah dibuat.
                 </p>
               </div>
+
             </div>
           </div>
         </div>
+        <!-- TUTUP: FINANCIAL INSIGHT -->
 
       </div>
+      <!-- TUTUP: EXPENSE CATEGORY & FINANCIAL INSIGHT -->
 
-    </div>
-  </div>
 
-<!-- Top Spending Categories -->
-<div class="row mt-4">
-  <div class="col-12">
-    <div class="card border-0 shadow-sm rounded-4">
-      <div class="card-body p-4">
+      <!-- BUKA: TOP SPENDING CATEGORIES -->
+      <div class="row mt-4">
+        <div class="col-12">
 
-        <div class="d-flex justify-content-between align-items-center mb-4">
-          <div>
-            <h5 class="fw-bold mb-1">Top Spending Categories</h5>
-            <p class="text-secondary mb-0 small">
-              Your highest spending categories this month
-            </p>
+          <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+
+              <div class="d-flex justify-content-between align-items-center mb-4">
+
+                <div>
+                  <h5 class="fw-bold mb-1">
+                    Top Spending Categories
+                  </h5>
+                  <p class="text-secondary mb-0 small">
+                    Your highest spending categories this month
+                  </p>
+                </div>
+
+                <span class="badge rounded-pill px-3 py-2"
+                      style="background:#f0e8ff;color:#7828e8;">
+                  December 2026
+                </span>
+
+              </div>
+
+              <div id="topSpendingCategories"></div>
+
+            </div>
           </div>
-          <span class="badge rounded-pill px-3 py-2"
-                style="background:#f0e8ff;color:#7828e8;">
-            December 2026
-          </span>
+
         </div>
-
-        <div id="topSpendingCategories"></div>
-
       </div>
-    </div>
-  </div>
-</div>
-</main>
+      <!-- TUTUP: TOP SPENDING CATEGORIES -->
 
-      <!--end::App Main-->
+
+    </div>
+    <!-- TUTUP: CONTAINER FLUID -->
+
+  </div>
+  <!-- TUTUP: APP CONTENT -->
+
+</main>
+<!-- TUTUP: APP MAIN -->
       <!--begin::Footer-->
       <?php
         include('footer.php');
