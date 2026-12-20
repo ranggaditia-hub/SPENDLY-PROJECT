@@ -24,7 +24,7 @@ if ($email === '' || $password === '') {
 try {
     // 2. Cari akun berdasarkan email
     $stmt = $koneksi->prepare("
-        SELECT id, nama, email, password, foto_profil
+        SELECT id, nama, email, password
         FROM profile_user
         WHERE email = :email
         LIMIT 1

@@ -1,12 +1,34 @@
 
 <?php
-$namaUser = $_SESSION['nama'] ?? 'User';
+// ========================================
+// 1. AMBIL DATA USER TERBARU
+// ========================================
+
+$stmtHeader = $koneksi->prepare("
+    SELECT nama
+    FROM profile_user
+    WHERE id = :id
+    LIMIT 1
+");
+
+$stmtHeader->execute([
+    'id' => $_SESSION['user_id']
+]);
+
+$headerUser = $stmtHeader->fetch(PDO::FETCH_ASSOC);
+
+$namaUser = $headerUser['nama'] ?? 'User';
+
 $namaInisial = strtoupper(substr(trim($namaUser), 0, 1));
 
 if ($namaInisial === '') {
     $namaInisial = 'U';
 }
 ?>
+
+<!-- ========================================
+     2. HEADER NAVBAR
+========================================= -->
 
 <nav class="app-header navbar navbar-expand bg-body">
     <div class="container-fluid">
@@ -15,63 +37,54 @@ if ($namaInisial === '') {
 
             <li class="nav-item dropdown user-menu">
 
-                <!-- Profile Trigger -->
-                <a href="#" class="nav-link dropdown-toggle"
+                <!-- PROFILE TRIGGER -->
+                <a href="#"
+                   class="nav-link dropdown-toggle"
                    data-bs-toggle="dropdown">
 
-                    <span
-                        class="user-image rounded-circle shadow d-inline-flex align-items-center justify-content-center"
-                        style="
-                            width:35px;
-                            height:35px;
-                            background:linear-gradient(135deg, #6c3ce9, #a78bfa);
-                            color:white;
-                            font-weight:700;
-                            font-size:15px;
-                        "
-                    >
-                        <?= htmlspecialchars($namaInisial, ENT_QUOTES, 'UTF-8') ?>
-                    </span>
-
-                    <span class="d-none d-xl-inline">
-                        <?= htmlspecialchars($namaUser, ENT_QUOTES, 'UTF-8') ?>
+                    <span class="user-image rounded-circle d-inline-flex align-items-center justify-content-center"
+                          style="
+                              width: 35px;
+                              height: 35px;
+                              background: #6f42c1;
+                              color: white;
+                              font-weight: bold;
+                              font-size: 15px;
+                          ">
+                        <?= htmlspecialchars($namaInisial) ?>
                     </span>
 
                 </a>
 
-                <!-- Dropdown Menu -->
+                <!-- DROPDOWN MENU -->
                 <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
 
-                    <!-- User Header -->
                     <li class="user-header text-bg-primary">
 
-                        <div
-                            class="rounded-circle shadow d-flex align-items-center justify-content-center mx-auto"
-                            style="
-                                width:90px;
-                                height:90px;
-                                background:rgba(255,255,255,0.2);
-                                border:3px solid white;
-                                color:white;
-                                font-size:36px;
-                                font-weight:700;
-                            "
-                        >
-                            <?= htmlspecialchars($namaInisial, ENT_QUOTES, 'UTF-8') ?>
+                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2"
+                             style="
+                                 width: 70px;
+                                 height: 70px;
+                                 background: white;
+                                 color: #6f42c1;
+                                 font-size: 30px;
+                                 font-weight: bold;
+                             ">
+                            <?= htmlspecialchars($namaInisial) ?>
                         </div>
 
                         <p>
-                            <?= htmlspecialchars($namaUser, ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars($namaUser) ?>
                             <small>Spendly Member</small>
                         </p>
 
                     </li>
 
-                    <!-- Menu Footer -->
+                    <!-- PROFILE LINK -->
                     <li class="user-footer text-center">
 
                         <a href="profil.php"
-                           class="btn btn-outline-secondary">
+                           class="btn btn-default btn-flat">
                             Profile
                         </a>
 

@@ -1,759 +1,447 @@
-<?php
-  session_start();
-  if ($_SESSION['nama']!="") {
 
-  }
-  else {
-    header ("Location: index.php");
-  }
+<?php
+session_start();
+require_once 'koneksi.php';
+
+// ========================================
+// 1. AUTHENTICATION
+// ========================================
+
+if (!isset($_SESSION['user_id'])) {
+    header("Location: index.php");
+    exit;
+}
+
+$userId = $_SESSION['user_id'];
+
+// ========================================
+// 2. FETCH WALLETS
+// ========================================
+
+$stmt = $koneksi->prepare("
+    SELECT wallet_name, wallet_type, balance
+    FROM wallets
+    WHERE user_id = :user_id
+    ORDER BY created_at DESC
+");
+
+$stmt->execute(['user_id' => $userId]);
+$wallets = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// ========================================
+// 3. CALCULATE TOTAL BALANCE
+// ========================================
+
+$totalBalance = 0;
+
+foreach ($wallets as $wallet) {
+    $totalBalance += (float) $wallet['balance'];
+}
+
+// ========================================
+// 4. FORMAT RUPIAH
+// ========================================
+
+function rupiah($angka) {
+    return 'Rp ' . number_format((float)$angka, 0, ',', '.');
+}
 ?>
 
 <!doctype html>
 <html lang="en">
-  <!--begin::Head-->
-  <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <title>SPENDLY | Dashboard</title>
 
-    <!--begin::Theme Init (prevents flash of incorrect theme on load, #6043)-->
-    <script>
-      (() => {
-        'use strict';
-        const root = document.documentElement;
+    <!-- Fonts -->
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.3.1/index.css"
+    >
 
-        // Applications with their own theming opt out of AdminLTE's color mode
-        // entirely, here as well as in the bundle.
-        if (root.getAttribute('data-lte-color-mode') === 'off') {
-          return;
+    <!-- OverlayScrollbars -->
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/styles/overlayscrollbars.min.css"
+    >
+
+    <!-- Bootstrap Icons -->
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css"
+    >
+
+    <!-- AdminLTE -->
+    <link rel="stylesheet" href="adminlte.css">
+
+    <style>
+        .spendly-purple {
+            background-color: #7828e8;
+            color: white;
         }
 
-        const STORAGE_KEY = 'lte-theme';
-        let stored = null;
-        try {
-          stored = localStorage.getItem(STORAGE_KEY);
-        } catch {
-          // localStorage may be unavailable (private mode, sandboxed iframe).
+        .wallet-item {
+            transition: 0.2s;
         }
-        // Mirror the precedence in color-mode.ts: the visitor's stored choice
-        // wins, then a theme this page declared itself, then the OS preference.
-        const authored = root.getAttribute('data-bs-theme');
-        let resolved = 'light';
-        if (stored === 'dark' || stored === 'light') {
-          resolved = stored;
-        } else if (authored === 'dark' || authored === 'light') {
-          resolved = authored;
-        } else if (globalThis.matchMedia('(prefers-color-scheme: dark)').matches) {
-          resolved = 'dark';
+
+        .wallet-item:hover {
+            transform: translateY(-3px);
         }
-        root.setAttribute('data-bs-theme', resolved);
-        root.style.colorScheme = resolved;
-        // Flag values computed here, so the bundle does not mistake them for a
-        // theme the page declared and stop following the OS preference.
-        if (resolved !== authored) {
-          root.setAttribute('data-lte-theme-resolved', '');
+
+        .wallet-name {
+            word-break: break-word;
         }
-      })();
-    </script>
-    <!--end::Theme Init-->
+    </style>
+</head>
 
-    <!--begin::Accessibility Meta Tags-->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#007bff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1a1a1a" media="(prefers-color-scheme: dark)" />
-    <!--end::Accessibility Meta Tags-->
+<body class="layout-fixed sidebar-expand-lg bg-light" data-bs-theme="light">
 
-    <!--begin::Primary Meta Tags-->
-    <meta name="title" content="AdminLTE v4 | Dashboard" />
-    <meta name="author" content="ColorlibHQ" />
-    <meta
-      name="description"
-      content="AdminLTE is a free Bootstrap 5 admin dashboard template with almost 50 example pages, built with vanilla JS and designed with accessibility in mind."
-    />
-    <meta
-      name="keywords"
-      content="bootstrap 5, bootstrap, bootstrap 5 admin dashboard, bootstrap 5 dashboard, bootstrap 5 charts, bootstrap 5 calendar, bootstrap 5 datepicker, bootstrap 5 tables, bootstrap 5 datatable, vanilla js datatable, colorlibhq, colorlibhq dashboard, colorlibhq admin dashboard, accessible admin panel"
-    />
-    <!--end::Primary Meta Tags-->
+<div class="app-wrapper">
 
-    <!--begin::Accessibility Features-->
-    <!-- Skip links will be dynamically added by accessibility.js -->
-    <meta name="supported-color-schemes" content="light dark" />
-    <link rel="preload" href="./css/adminlte.css" as="style" />
-    <!--end::Accessibility Features-->
+    <!-- HEADER -->
+    <?php include('header.php'); ?>
 
-    <!--begin::Fonts-->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.3.1/index.css"
-      integrity="sha256-VzMk9RVNVApO0cXfOO7il3dD8OPyu0aDyyLDd8EEGk8="
-      crossorigin="anonymous"
-      media="print"
-      onload="this.media = 'all'"
-    />
-    <!--end::Fonts-->
+    <!-- SIDEBAR -->
+    <?php include('sidebar.php'); ?>
 
-    <!--begin::Third Party Plugin(OverlayScrollbars)-->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/styles/overlayscrollbars.min.css"
-      crossorigin="anonymous"
-    />
-    <!--end::Third Party Plugin(OverlayScrollbars)-->
+    <!-- MAIN CONTENT -->
+    <main class="app-main">
 
-    <!--begin::Third Party Plugin(Bootstrap Icons)-->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css"
-      crossorigin="anonymous"
-    />
-    <!--end::Third Party Plugin(Bootstrap Icons)-->
-
-    <!--begin::Required Plugin(AdminLTE)-->
-    <link rel="stylesheet" href="adminlte.css" />
-    <!--end::Required Plugin(AdminLTE)-->
-
-    <!-- jsvectormap -->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/jsvectormap@1.7.0/dist/jsvectormap.min.css"
-      integrity="sha256-Zshqz6X+Rs2Rf5sPtiSba+rwLBL1ZTyLBppbYOstR9M="
-      crossorigin="anonymous"
-    />
-  </head>
-  <!--end::Head-->
-  <!--begin::Body-->
-  <body class="layout-fixed sidebar-expand-lg bg-light" data-bs-theme="light">
-    <!--begin::App Wrapper-->
-    <div class="app-wrapper">
-      <!--begin::Header-->
-      <?php
-        include('header.php');
-      ?>
-      <!--end::Header-->
-      <!--begin::Sidebar-->
-        <?php
-          include('sidebar.php');
-        ?>
-      <!--end::Sidebar-->
-      <!--begin::App Main-->
-      <main class="app-main">
-        <!--begin::App Content Header-->
+        <!-- PAGE HEADER -->
         <div class="app-content-header">
-          <!--begin::Container-->
-          <div class="container-fluid">
-            <!--begin::Row-->
-            <div class="row">
-              <div class="col-sm-6">
-                <h1 class="mb-0 fs-3">Dashboard</h1>
-              </div>
-              <!-- <div class="col-sm-6">
-                <nav aria-label="breadcrumb">
-                  <ol class="breadcrumb float-sm-end">
-                    <li class="breadcrumb-item"><a href="#">Home</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
-                  </ol>
-                </nav>
-              </div> -->
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-sm-6">
+                        <h1 class="mb-0 fs-3">Dashboard</h1>
+                    </div>
+                </div>
             </div>
-            <!--end::Row-->
-          </div>
-          <!--end::Container-->
         </div>
-        <!--end::App Content Header-->
-        <!--begin::App Content-->
+
+        <!-- PAGE CONTENT -->
         <div class="app-content">
-          <!--begin::Container-->
-          <div class="container-fluid">
-            
-<!-- Summary Cards -->
-<div class="row g-3 mb-4">
+            <div class="container-fluid">
 
-  <!-- My Balance -->
-  <div class="col-lg-4 col-md-4 col-12">
-    <div class="card border-0 rounded-4 shadow-sm"
-         style="background-color: #7828e8; color: white;">
-      <div class="card-body p-4">
-        <p class="mb-2">My Balance</p>
-        <h2 class="fw-bold">Rp 12.500.000</h2>
-        <small>Total saldo saat ini</small>
-      </div>
-    </div>
-  </div>
+                <!-- ================================== -->
+                <!-- SUMMARY CARDS -->
+                <!-- ================================== -->
 
-  <!-- Savings Account -->
-  <div class="col-lg-4 col-md-4 col-12">
-    <div class="card border-0 rounded-4 shadow-sm">
-      <div class="card-body p-4">
-        <p class="text-secondary mb-2">Savings Account</p>
-        <h2 class="fw-bold">Rp 5.000.000</h2>
-        <small class="text-success">
-          <i class="bi bi-piggy-bank me-1"></i>
-          Total tabungan
-        </small>
-      </div>
-    </div>
-  </div>
+                <div class="row g-3 mb-4">
 
-  <!-- Investment Portfolio -->
-  <div class="col-lg-4 col-md-4 col-12">
-    <div class="card border-0 rounded-4 shadow-sm">
-      <div class="card-body p-4">
-        <p class="text-secondary mb-2">Investment Portfolio</p>
-        <h2 class="fw-bold">Rp 3.500.000</h2>
-        <small class="text-success">
-          <i class="bi bi-graph-up-arrow me-1"></i>
-          Total investasi
-        </small>
-      </div>
-    </div>
-  </div>
+                    <!-- MY BALANCE -->
+                    <div class="col-lg-4 col-md-4 col-12">
+                        <div class="card border-0 rounded-4 shadow-sm spendly-purple">
+                            <div class="card-body p-4">
+
+                                <p class="mb-2">My Balance</p>
+
+                                <h2 class="fw-bold">
+                                    <?= rupiah($totalBalance); ?>
+                                </h2>
+
+                                <small>Total saldo seluruh wallet</small>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INCOME -->
+                    <div class="col-lg-4 col-md-4 col-12">
+                        <div class="card border-0 rounded-4 shadow-sm">
+                            <div class="card-body p-4">
+
+                                <p class="text-secondary mb-2">Income</p>
+
+                                <h2 class="fw-bold">Rp 0</h2>
+
+                                <small class="text-success">
+                                    <i class="bi bi-graph-up-arrow me-1"></i>
+                                    Total pemasukan
+                                </small>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- EXPENSE -->
+                    <div class="col-lg-4 col-md-4 col-12">
+                        <div class="card border-0 rounded-4 shadow-sm">
+                            <div class="card-body p-4">
+
+                                <p class="text-secondary mb-2">Expense</p>
+
+                                <h2 class="fw-bold">Rp 0</h2>
+
+                                <small class="text-danger">
+                                    <i class="bi bi-graph-down-arrow me-1"></i>
+                                    Total pengeluaran
+                                </small>
+
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ================================== -->
+                <!-- MY WALLET AND CASH FLOW -->
+                <!-- ================================== -->
+
+                <div class="row g-3 mb-4">
+
+                    <!-- MY WALLET -->
+                    <div class="col-lg-6">
+
+                        <div class="card border-0 shadow-sm rounded-4 h-100">
+
+                            <div class="card-header bg-white border-0 pt-4 px-4">
+
+                                <div class="d-flex justify-content-between align-items-center">
+
+                                    <h5 class="fw-bold mb-0">
+                                        My Wallet
+                                    </h5>
+
+                                    <a
+                                        href="mywallets.php?add=true"
+                                        class="btn btn-sm rounded-3 text-white"
+                                        style="background-color: #7828e8;"
+                                    >
+                                        <i class="bi bi-plus-lg me-1"></i>
+                                        Add New
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                            <div class="card-body p-4">
+
+                                <div class="row g-3">
+
+                                    <?php if (count($wallets) > 0): ?>
+
+                                        <?php foreach ($wallets as $wallet): ?>
+
+                                            <div class="col-6">
+
+                                                <div class="p-3 rounded-3 border bg-light wallet-item">
+
+                                                    <div class="d-flex align-items-center gap-2 mb-3">
+
+                                                        <i class="bi bi-wallet2 fs-4 text-primary"></i>
+
+                                                        <strong class="wallet-name">
+                                                            <?= htmlspecialchars($wallet['wallet_name'], ENT_QUOTES, 'UTF-8'); ?>
+                                                        </strong>
+
+                                                    </div>
+
+                                                    <h6 class="fw-bold mb-1">
+                                                        <?= rupiah($wallet['balance']); ?>
+                                                    </h6>
+
+                                                    <small class="text-secondary">
+                                                        <?= htmlspecialchars($wallet['wallet_type'], ENT_QUOTES, 'UTF-8'); ?>
+                                                    </small>
+
+                                                </div>
+
+                                            </div>
+
+                                        <?php endforeach; ?>
+
+                                    <?php else: ?>
+
+                                        <div class="col-12 text-center py-4">
+
+                                            <i class="bi bi-wallet2 fs-1 text-secondary"></i>
+
+                                            <p class="text-secondary mt-2 mb-0">
+                                                You haven't added any wallet yet.
+                                            </p>
+
+                                            <a
+                                                href="mywallets.php?add=true"
+                                                class="btn btn-sm mt-3 text-white rounded-3"
+                                                style="background-color: #7828e8;"
+                                            >
+                                                Create Your First Wallet
+                                            </a>
+
+                                        </div>
+
+                                    <?php endif; ?>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- CASH FLOW -->
+                    <div class="col-lg-6">
+
+                        <div class="card border-0 shadow-sm rounded-4 h-100">
+
+                            <div class="card-header bg-white border-0 pt-4 px-4">
+
+                                <div class="d-flex justify-content-between align-items-center">
+
+                                    <h5 class="fw-bold mb-0">
+                                        Cash Flow
+                                    </h5>
+
+                                    <select class="form-select form-select-sm rounded-3"
+                                            style="width: 110px;">
+                                        <option>Monthly</option>
+                                        <option>Yearly</option>
+                                    </select>
+
+                                </div>
+
+                                <small class="text-secondary">
+                                    Income vs Expense
+                                </small>
+
+                            </div>
+
+                            <div class="card-body px-4 pb-4">
+
+                                <div class="d-flex gap-4 mb-3">
+
+                                    <div>
+                                        <span
+                                            class="d-inline-block rounded-circle me-1"
+                                            style="width: 9px; height: 9px; background: #7828e8;"
+                                        ></span>
+
+                                        <small class="text-secondary">
+                                            Income
+                                        </small>
+                                    </div>
+
+                                    <div>
+                                        <span
+                                            class="d-inline-block rounded-circle me-1"
+                                            style="width: 9px; height: 9px; background: #c9b3f5;"
+                                        ></span>
+
+                                        <small class="text-secondary">
+                                            Expense
+                                        </small>
+                                    </div>
+
+                                </div>
+
+                                <div style="height: 210px;">
+                                    <canvas id="cashFlowChart"></canvas>
+                                </div>
+
+                                <small class="text-secondary d-block mt-2">
+                                    Sample data — transaction integration coming soon.
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <?php include('footer.php'); ?>
 
 </div>
-<!-- End Summary Cards -->
 
-<!-- My Wallet Section -->
-<div class="row g-3 mb-4">
+<!-- ================================== -->
+<!-- SCRIPTS -->
+<!-- ================================== -->
 
-  <div class="col-lg-6">
-    <div class="card border-0 shadow-sm rounded-4 h-100">
-      <div class="card-header bg-white border-0 pt-4 px-4">
-        <div class="d-flex justify-content-between align-items-center">
-          <h5 class="fw-bold mb-0">My Wallet</h5>
-          <button class="btn btn-sm rounded-3 text-white"
-                  style="background-color: #7828e8;">
-            <i class="bi bi-plus-lg me-1"></i> Add New
-          </button>
-        </div>
-      </div>
+<script src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/browser/overlayscrollbars.browser.es6.min.js"></script>
 
-      <div class="card-body p-4">
-        <div class="row g-3">
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
 
-          <!-- DANA -->
-          <div class="col-6">
-            <div class="p-3 rounded-3 border bg-light">
-              <div class="d-flex align-items-center gap-2 mb-3">
-                <i class="bi bi-wallet2 fs-4 text-primary"></i>
-                <strong>DANA</strong>
-              </div>
-              <h6 class="fw-bold mb-1">Rp 850.000</h6>
-              <small class="text-secondary">E-Wallet</small>
-            </div>
-          </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
 
-          <!-- GoPay -->
-          <div class="col-6">
-            <div class="p-3 rounded-3 border bg-light">
-              <div class="d-flex align-items-center gap-2 mb-3">
-                <i class="bi bi-wallet2 fs-4 text-success"></i>
-                <strong>GoPay</strong>
-              </div>
-              <h6 class="fw-bold mb-1">Rp 1.250.000</h6>
-              <small class="text-secondary">E-Wallet</small>
-            </div>
-          </div>
+<script src="./js/adminlte.js"></script>
 
-          <!-- OVO -->
-          <div class="col-6">
-            <div class="p-3 rounded-3 border bg-light">
-              <div class="d-flex align-items-center gap-2 mb-3">
-                <i class="bi bi-wallet2 fs-4 text-warning"></i>
-                <strong>OVO</strong>
-              </div>
-              <h6 class="fw-bold mb-1">Rp 675.000</h6>
-              <small class="text-secondary">E-Wallet</small>
-            </div>
-          </div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
 
-          <!-- ShopeePay -->
-          <div class="col-6">
-            <div class="p-3 rounded-3 border bg-light">
-              <div class="d-flex align-items-center gap-2 mb-3">
-                <i class="bi bi-wallet2 fs-4 text-danger"></i>
-                <strong>ShopeePay</strong>
-              </div>
-              <h6 class="fw-bold mb-1">Rp 920.000</h6>
-              <small class="text-secondary">E-Wallet</small>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-  </div>
-
-<!-- Cash Flow -->
-<div class="col-lg-6">
-  <div class="card border-0 shadow-sm rounded-4 h-100">
-
-    <div class="card-header bg-white border-0 pt-4 px-4">
-      <div class="d-flex justify-content-between align-items-center">
-        <h5 class="fw-bold mb-0">Cash Flow</h5>
-
-        <select class="form-select form-select-sm rounded-3"
-                style="width: 110px;">
-          <option>Monthly</option>
-          <option>Yearly</option>
-        </select>
-      </div>
-      <small class="text-secondary">Income vs Expense</small>
-    </div>
-
-    <div class="card-body px-4 pb-4">
-
-      <div class="d-flex gap-4 mb-3">
-        <div>
-          <span class="d-inline-block rounded-circle me-1"
-                style="width: 9px; height: 9px; background: #7828e8;"></span>
-          <small class="text-secondary">Income</small>
-        </div>
-
-        <div>
-          <span class="d-inline-block rounded-circle me-1"
-                style="width: 9px; height: 9px; background: #c9b3f5;"></span>
-          <small class="text-secondary">Expense</small>
-        </div>
-      </div>
-
-      <div style="height: 210px;">
-        <canvas id="cashFlowChart"></canvas>
-      </div>
-
-    </div>
-  </div>
-</div>
-<!-- End Cash Flow -->
-
-</div>
-<!-- End My Wallet Section -->
-
-          </div>
-          <!--end::Container-->
-        </div>
-        <!--end::App Content-->
-      </main>
-      <!--end::App Main-->
-      <!--begin::Footer-->
-      <?php
-        include('footer.php');
-      ?>
-      <!--end::Footer-->
-    </div>
-    <!--end::App Wrapper-->
-    <!--begin::Script-->
-    <!--begin::Third Party Plugin(OverlayScrollbars)-->
-    <script
-      src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/browser/overlayscrollbars.browser.es6.min.js"
-      crossorigin="anonymous"
-    ></script>
-    <!--end::Third Party Plugin(OverlayScrollbars)--><!--begin::Required Plugin(popperjs for Bootstrap 5)-->
-    <script
-      src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
-      crossorigin="anonymous"
-    ></script>
-    <!--end::Required Plugin(popperjs for Bootstrap 5)--><!--begin::Required Plugin(Bootstrap 5)-->
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.min.js"
-      crossorigin="anonymous"
-    ></script>
-    <!--end::Required Plugin(Bootstrap 5)--><!--begin::Required Plugin(AdminLTE)-->
-    <script src="./js/adminlte.js"></script>
-    <!--end::Required Plugin(AdminLTE)-->
-    <!--begin::OverlayScrollbars Configure-->
-    <script>
-      const SELECTOR_SIDEBAR_WRAPPER = '.sidebar-wrapper';
-      const Default = {
-        scrollbarTheme: 'os-theme-light',
-        scrollbarAutoHide: 'leave',
-        scrollbarClickScroll: true,
-      };
-      document.addEventListener('DOMContentLoaded', function () {
-        const sidebarWrapper = document.querySelector(SELECTOR_SIDEBAR_WRAPPER);
-
-        // Disable OverlayScrollbars on mobile devices to prevent touch interference
-        const isMobile = window.innerWidth <= 992;
-
-        if (
-          sidebarWrapper &&
-          globalThis.OverlayScrollbarsGlobal?.OverlayScrollbars !== undefined &&
-          !isMobile
-        ) {
-          OverlayScrollbarsGlobal.OverlayScrollbars(sidebarWrapper, {
-            scrollbars: {
-              theme: Default.scrollbarTheme,
-              autoHide: Default.scrollbarAutoHide,
-              clickScroll: Default.scrollbarClickScroll,
-            },
-          });
-        }
-      });
-    </script>
-    <!--end::OverlayScrollbars Configure-->
-
-    <!--begin::Color Mode Toggle-->
-    <!-- The light/dark/auto switcher ships in adminlte.js as the ColorMode
-     module (since 4.1) — no page script needed. Only the no-flash snippet
-     in <head> stays inline, because it must run before first paint. -->
-    <!--end::Color Mode Toggle-->
-
-    <!-- OPTIONAL SCRIPTS -->
-
-    <!-- sortablejs -->
-    <script
-      src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"
-      crossorigin="anonymous"
-    ></script>
-
-    <!-- sortablejs -->
-    <script>
-      new Sortable(document.querySelector('.connectedSortable'), {
-        group: 'shared',
-        handle: '.card-header',
-      });
-
-      const cardHeaders = document.querySelectorAll('.connectedSortable .card-header');
-      cardHeaders.forEach((cardHeader) => {
-        cardHeader.style.cursor = 'move';
-      });
-    </script>
-
-    <!-- Chart.js + AdminLTE chart theme -->
-    <!--begin::Third Party Plugin(Chart.js)-->
-    <script
-      src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
-      integrity="sha256-PyiPTyaILCa1iTH7WGqbTzA3C13jjWncAFsL0FsI4RM="
-      crossorigin="anonymous"
-    ></script>
-    <!--end::Third Party Plugin(Chart.js)-->
-    <!--begin::Chart.js theme preset-->
-    <script>
-      // Styles every Chart.js chart on the page from AdminLTE's CSS variables —
-      // font, text, gridlines, tooltip and legend — and keeps them in step with the
-      // colour mode (ColorMode, the OS in auto mode, or your own code) and with
-      // `dir="rtl"`. Canvas can't read CSS, so the values are resolved here and
-      // re-applied to every chart whenever <html data-bs-theme> or dir changes.
-      (() => {
-        'use strict';
-        const { Chart } = globalThis;
-        if (!Chart) {
-          return;
-        }
-
-        const root = document.documentElement;
-        const cssVar = (name, fallback = '') =>
-          getComputedStyle(root).getPropertyValue(name).trim() || fallback;
-
-        // "#0d6efd" (or "#06f") + 0.3 -> "rgba(13, 110, 253, 0.3)"; anything else is returned as is.
-        const alpha = (color, opacity) => {
-          let hex = String(color).trim().replace(/^#/, '');
-          if (!/^[\da-f]{3}([\da-f]{3})?$/i.test(hex)) {
-            return color;
-          }
-
-          if (hex.length === 3) {
-            hex = [...hex].map((c) => c + c).join('');
-          }
-
-          const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-          return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-        };
-
-        // Scriptable backgroundColor for area charts: the line colour fading to transparent.
-        const areaFill =
-          (color, from = 0.35, to = 0) =>
-          (context) => {
-            const { ctx, chartArea } = context.chart;
-            if (!chartArea) {
-              return alpha(color, from);
-            }
-
-            const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-            gradient.addColorStop(0, alpha(color, from));
-            gradient.addColorStop(1, alpha(color, to));
-            return gradient;
-          };
-
-        // The theme colours currently in Chart.defaults.
-        let applied = [];
-
-        const apply = () => {
-          const text = cssVar('--bs-secondary-color', '#6c757d');
-          const body = cssVar('--bs-body-color', '#212529');
-          const surface = cssVar('--bs-body-bg', '#fff');
-          const grid = `rgba(${cssVar('--bs-emphasis-color-rgb', '0, 0, 0')}, 0.08)`;
-          const rtl = root.getAttribute('dir') === 'rtl';
-          const d = Chart.defaults;
-          applied = [text, grid];
-
-          d.font.family = cssVar('--bs-body-font-family', d.font.family);
-          d.font.size = 12;
-          d.color = text;
-          d.borderColor = grid;
-          d.maintainAspectRatio = false;
-
-          d.scale.grid.color = grid;
-          d.scale.border.color = grid;
-          d.scale.ticks.padding = 8;
-          // Value axes float, category axes keep only their baseline.
-          d.set('scales.linear', { border: { display: false } });
-          d.set('scales.category', { grid: { display: false } });
-
-          d.elements.line.borderWidth = 2;
-          d.elements.point.radius = 0;
-          d.elements.point.hoverRadius = 5;
-          d.elements.point.hitRadius = 8;
-          d.elements.point.hoverBorderWidth = 2;
-          d.elements.point.borderColor = surface;
-          d.elements.bar.borderRadius = 4;
-          d.elements.arc.borderColor = surface;
-          d.elements.arc.borderWidth = 2;
-
-          const { legend, tooltip } = d.plugins;
-          legend.position = 'bottom';
-          legend.rtl = rtl;
-          Object.assign(legend.labels, {
-            color: body,
-            usePointStyle: true,
-            pointStyle: 'circle',
-            boxWidth: 8,
-            boxHeight: 8,
-            padding: 16,
-          });
-
-          Object.assign(tooltip, {
-            rtl,
-            backgroundColor: surface,
-            borderColor: cssVar('--bs-border-color', '#dee2e6'),
-            borderWidth: 1,
-            titleColor: cssVar('--bs-emphasis-color', '#000'),
-            bodyColor: body,
-            titleFont: { weight: '600' },
-            padding: 10,
-            cornerRadius: 6,
-            caretSize: 5,
-            boxPadding: 4,
-            usePointStyle: true,
-          });
-
-          // Line and bar charts share one tooltip per x value, like a dashboard should.
-          for (const type of ['line', 'bar']) {
-            Chart.overrides[type].interaction = { mode: 'index', intersect: false };
-          }
-        };
-
-        // Chart.js copies the scale defaults (tick, grid, border and title colours)
-        // into each chart's config when the chart is created, so new defaults alone
-        // never reach an existing chart's axes. Drop the copies that still hold the
-        // previous theme's colours; update() then copies the new ones in. Colours a
-        // chart set for itself are left alone.
-        const forgetThemeColors = (options, stale) => {
-          for (const [key, value] of Object.entries(options)) {
-            if (value && typeof value === 'object' && !Array.isArray(value)) {
-              forgetThemeColors(value, stale);
-            } else if (/color$/i.test(key) && stale.includes(value)) {
-              delete options[key];
-            }
-          }
-        };
-
-        const refresh = () => {
-          const stale = applied;
-          apply();
-          for (const chart of Object.values(Chart.instances)) {
-            forgetThemeColors(chart.config.options.scales || {}, stale);
-            chart.update('none');
-          }
-        };
-
-        apply();
-        new MutationObserver(refresh).observe(root, {
-          attributes: true,
-          attributeFilter: ['data-bs-theme', 'dir'],
-        });
-        // The web font may arrive after the first draw; redraw so labels use it.
-        document.fonts?.addEventListener('loadingdone', refresh);
-
-        // Helpers for the page's own chart code.
-        // eslint-disable-next-line unicorn/no-global-object-property-assignment
-        globalThis.lteChartTheme = { cssVar, alpha, areaFill, refresh };
-      })();
-    </script>
-    <!--end::Chart.js theme preset-->
-
-    <!-- Chart.js -->
-    <script>
-      // NOTICE!! DO NOT USE ANY OF THIS JAVASCRIPT
-      // IT'S ALL JUST JUNK FOR DEMO
-      // ++++++++++++++++++++++++++++++++++++++++++
-
-      const { areaFill } = globalThis.lteChartTheme;
-
-      new Chart(document.querySelector('#revenue-chart'), {
-        type: 'line',
-        data: {
-          labels: ["Jan '23", "Feb '23", "Mar '23", "Apr '23", "May '23", "Jun '23", "Jul '23"],
-          datasets: [
-            {
-              label: 'Digital Goods',
-              data: [28, 48, 40, 19, 86, 27, 90],
-              borderColor: '#0d6efd',
-              backgroundColor: areaFill('#0d6efd'),
-              pointBackgroundColor: '#0d6efd',
-              fill: true,
-              tension: 0.4,
-            },
-            {
-              label: 'Electronics',
-              data: [65, 59, 80, 81, 56, 55, 40],
-              borderColor: '#20c997',
-              backgroundColor: areaFill('#20c997'),
-              pointBackgroundColor: '#20c997',
-              fill: true,
-              tension: 0.4,
-            },
-          ],
-        },
-        options: {
-          plugins: {
-            legend: {
-              display: false,
-            },
-            tooltip: {
-              callbacks: {
-                title: ([item]) =>
-                  `${new Date(2023, item.dataIndex).toLocaleString('en', { month: 'long' })} 2023`,
-              },
-            },
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-            },
-          },
-        },
-      });
-    </script>
-
-    <!-- jsvectormap -->
-    <script
-      src="https://cdn.jsdelivr.net/npm/jsvectormap@1.7.0/dist/jsvectormap.min.js"
-      integrity="sha256-yjoBT8ZtgknE2gcA8yvWExzw8LsIAfj6/r/XAw889Qw="
-      crossorigin="anonymous"
-    ></script>
-    <script
-      src="https://cdn.jsdelivr.net/npm/jsvectormap@1.7.0/dist/maps/world.js"
-      integrity="sha256-3jwsIc9jvdlaTPxHelZqSxiVedrrJhV+jssQEAAiTt0="
-      crossorigin="anonymous"
-    ></script>
-
-    <!-- jsvectormap -->
-    <script>
-      // World map by jsVectorMap
-      new jsVectorMap({
-        selector: '#world-map',
-        map: 'world',
-      });
-
-      // Sparkline charts
-      const sparkline = (selector, data) =>
-        new Chart(document.querySelector(selector), {
-          type: 'line',
-          data: {
-            labels: data.map((value, index) => index + 1),
-            datasets: [
-              {
-                data,
-                borderColor: '#DCE6EC',
-                backgroundColor: 'rgba(220, 230, 236, 0.3)',
-                pointBackgroundColor: '#DCE6EC',
-                fill: true,
-              },
-            ],
-          },
-          options: {
-            layout: { padding: { top: 2 } },
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                displayColors: false,
-                callbacks: { title: () => '' },
-              },
-            },
-            scales: {
-              x: { display: false },
-              y: { display: false, min: 0 },
-            },
-          },
-        });
-
-      sparkline('#sparkline-1', [1000, 1200, 920, 927, 931, 1027, 819, 930, 1021]);
-      sparkline('#sparkline-2', [515, 519, 520, 522, 652, 810, 370, 627, 319, 630, 921]);
-      sparkline('#sparkline-3', [15, 19, 20, 22, 33, 27, 31, 27, 19, 30, 21]);
-    </script>
-    <!--end::Script-->
-
+<!-- CASH FLOW CHART: TEMPORARY SAMPLE DATA -->
 <script>
 const cashFlowCanvas = document.getElementById('cashFlowChart');
 
 new Chart(cashFlowCanvas, {
-  type: 'line',
-  data: {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
-    datasets: [
-      {
-        label: 'Income',
-        data: [8, 10, 9, 12, 11, 14],
-        borderColor: '#7828e8',
-        backgroundColor: 'rgba(120, 40, 232, 0.10)',
-        borderWidth: 3,
-        tension: 0.4,
-        fill: true,
-        pointRadius: 4,
-        pointBackgroundColor: '#7828e8'
-      },
-      {
-        label: 'Expense',
-        data: [5, 6, 4, 7, 6, 8],
-        borderColor: '#f0a6ca',
-        backgroundColor: 'rgba(240, 166, 202, 0.10)',
-        borderWidth: 3,
-        tension: 0.4,
-        fill: true,
-        pointRadius: 4,
-        pointBackgroundColor: '#f0a6ca'
-      }
-    ]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        display: false
-      }
+    type: 'line',
+
+    data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+        datasets: [
+            {
+                label: 'Income',
+                data: [8, 10, 9, 12, 11, 14],
+                borderColor: '#7828e8',
+                backgroundColor: 'rgba(120, 40, 232, 0.10)',
+                borderWidth: 3,
+                tension: 0.4,
+                fill: true,
+                pointRadius: 4,
+                pointBackgroundColor: '#7828e8'
+            },
+            {
+                label: 'Expense',
+                data: [5, 6, 4, 7, 6, 8],
+                borderColor: '#f0a6ca',
+                backgroundColor: 'rgba(240, 166, 202, 0.10)',
+                borderWidth: 3,
+                tension: 0.4,
+                fill: true,
+                pointRadius: 4,
+                pointBackgroundColor: '#f0a6ca'
+            }
+        ]
     },
-    scales: {
-      y: {
-        beginAtZero: true,
-        grid: {
-          color: '#eeeeee'
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
         },
-        ticks: {
-          callback: function(value) {
-            return 'Rp ' + value + ' jt';
-          }
+        scales: {
+            y: {
+                beginAtZero: true,
+
+                grid: {
+                    color: '#eeeeee'
+                },
+                ticks: {
+                    callback: function(value) {
+                        return 'Rp ' + value + ' jt';
+                    }
+                }
+            },
+            x: {
+                grid: {
+                    display: false
+                }
+            }
         }
-      },
-      x: {
-        grid: {
-          display: false
-        }
-      }
     }
-  }
 });
 </script>
-  </body>
-  <!--end::Body-->
+</body>
 </html>
