@@ -1,4 +1,6 @@
 <?php
+session_start();
+
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
@@ -129,7 +131,7 @@ error_reporting(E_ALL);
         </section>
         <!-- LOGIN FORM -->
         <section class="login-form">
-          <h1>Welcome Back!</h1>
+          <h1>Welcome!</h1>
           <p class="login-subtitle">
             Sign in to continue to your account.
           </p>
@@ -167,19 +169,6 @@ error_reporting(E_ALL);
               </span>
             </div>
             <div class="d-flex justify-content-between align-items-center mb-4">
-              <div class="form-check">
-                <input
-                  class="form-check-input"
-                  type="checkbox"
-                  id="rememberMe"
-                />
-                <label class="form-check-label" for="rememberMe">
-                  Remember me
-                </label>
-              </div>
-              <a href="forgot-password.html">
-                Forgot password?
-              </a>
             </div>
             <button
               type="submit"
@@ -195,8 +184,7 @@ error_reporting(E_ALL);
         </section>
       </div>
     </main>
-  </body>
-
+    
     <!-- /.login-box -->
 
     <!--begin::Third Party Plugin(OverlayScrollbars)-->
@@ -255,6 +243,20 @@ error_reporting(E_ALL);
     <!--end::Color Mode Toggle-->
 
     <!--end::Script-->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <?php if (isset($_SESSION['flash'])): ?>
+    <script>
+    Swal.fire({
+        icon: <?= json_encode($_SESSION['flash']['icon']) ?>,
+        title: <?= json_encode($_SESSION['flash']['title']) ?>,
+        text: <?= json_encode($_SESSION['flash']['text']) ?>,
+        confirmButtonColor: '#6c3ce9'
+    });
+    </script>
+    <?php
+    unset($_SESSION['flash']);
+    endif;
+    ?>
   </body>
   <!--end::Body-->
 </html>
