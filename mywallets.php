@@ -336,13 +336,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ========================================
 
 $wallets = [];
+$recentActivity = [];
+
 $totalBalance = 0;
 $totalWallets = 0;
+
 $editWallet = null;
 $deleteWallet = null;
+
 $databaseError = false;
 
 try {
+
+    // GET ALL WALLETS
 
     $stmt = $koneksi->prepare("
         SELECT id, wallet_name, wallet_type, balance
@@ -363,7 +369,40 @@ try {
 
     $totalWallets = count($wallets);
 
+    // ========================================
+    // GET RECENT WALLET ACTIVITY
+    // ========================================
+
+    $stmt = $koneksi->prepare("
+        SELECT
+            t.id,
+            t.transaction_type,
+            t.category,
+            t.amount,
+            t.description,
+            t.transaction_date,
+            w.wallet_name
+        FROM transactions t
+        INNER JOIN wallets w
+            ON t.wallet_id = w.id
+        WHERE t.user_id = :user_id
+        ORDER BY
+            t.transaction_date DESC,
+            t.created_at DESC,
+            t.id DESC
+        LIMIT 5
+    ");
+
+    $stmt->execute([
+        ':user_id' => $userId
+    ]);
+
+    $recentActivity = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // ========================================
     // EDIT WALLET DATA
+    // ========================================
+
     if ($editId !== null) {
 
         $stmt = $koneksi->prepare("
@@ -389,7 +428,10 @@ try {
         }
     }
 
+    // ========================================
     // DELETE WALLET DATA
+    // ========================================
+
     if ($deleteId !== null) {
 
         $stmt = $koneksi->prepare("
@@ -470,7 +512,7 @@ try {
                         </h1>
 
                         <p class="text-secondary mb-0">
-                            Manage all your wallets in one place
+                            Manajemen semua dompet dalam satu tempat.
                         </p>
 
                     </div>
@@ -555,7 +597,7 @@ try {
                                         </h2>
 
                                         <small class="opacity-75">
-                                            <?= $totalWallets ?> Active Wallet<?= $totalWallets != 1 ? 's' : '' ?>
+                                            <?= $totalWallets ?> Dompet Aktif<?= $totalWallets != 1 ? 's' : '' ?>
                                         </small>
 
                                     </div>
@@ -892,7 +934,7 @@ try {
                     </h5>
 
                     <p class="text-secondary mb-0 small">
-                        Your available wallets
+                        Daftar dompet.
                     </p>
 
                 </div>
@@ -910,8 +952,6 @@ try {
                                     <div class="card-body p-4">
 
                                         <div class="d-flex justify-content-between align-items-start mb-4">
-
-                                            <!-- WALLET DETAIL LINK -->
 
                                             <a href="wallet_details.php?id=<?= (int) $wallet['id'] ?>"
                                                class="text-decoration-none text-dark flex-grow-1">
@@ -949,8 +989,6 @@ try {
                                                 </small>
 
                                             </a>
-
-                                            <!-- EDIT & DELETE BUTTONS -->
 
                                             <div class="d-flex gap-2">
 
@@ -1012,7 +1050,7 @@ try {
 
                 </div>
 
-                <!-- RECENT ACTIVITY -->
+                <!-- RECENT WALLET ACTIVITY -->
 
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
 
@@ -1023,27 +1061,172 @@ try {
                         </h5>
 
                         <p class="text-secondary small mb-0">
-                            Your latest wallet transactions
+                            Lima transaksi terbaru dari semua dompetmu.
                         </p>
 
                     </div>
 
                     <div class="card-body px-4">
 
-                        <div class="text-center py-4">
+                        <?php if (!$databaseError && count($recentActivity) > 0): ?>
 
-                            <i class="bi bi-clock-history text-secondary"
-                               style="font-size: 40px;"></i>
+                            <div class="table-responsive">
 
-                            <h6 class="fw-bold mt-3">
-                                No Recent Activity
-                            </h6>
+                                <table class="table align-middle mb-0">
 
-                            <p class="text-secondary small mb-0">
-                                Your wallet transactions will appear here.
-                            </p>
+                                    <thead>
 
-                        </div>
+                                        <tr class="text-secondary small">
+
+                                            <th>TRANSACTION</th>
+                                            <th>WALLET</th>
+                                            <th>DATE</th>
+                                            <th class="text-end">AMOUNT</th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody>
+
+                                        <?php foreach ($recentActivity as $activity): ?>
+
+                                            <?php
+                                                $isIncome = $activity['transaction_type'] === 'income';
+
+                                                $amountColor = $isIncome
+                                                    ? 'text-success'
+                                                    : 'text-danger';
+
+                                                $amountSign = $isIncome ? '+' : '-';
+
+                                                $activityIcon = $isIncome
+                                                    ? 'bi-arrow-down-circle-fill'
+                                                    : 'bi-arrow-up-circle-fill';
+
+                                                $description = trim($activity['description'] ?? '');
+                                            ?>
+
+                                            <tr>
+
+                                                <!-- TRANSACTION -->
+
+                                                <td>
+
+                                                    <div class="d-flex align-items-center gap-3">
+
+                                                        <div class="rounded-3 p-2"
+                                                             style="background: <?= $isIncome ? '#e8f7ed' : '#fdecec' ?>;">
+
+                                                            <i class="bi <?= $activityIcon ?>"
+                                                               style="color: <?= $isIncome ? '#198754' : '#dc3545' ?>; font-size: 20px;"></i>
+
+                                                        </div>
+
+                                                        <div>
+
+                                                            <div class="fw-semibold">
+
+                                                                <?= htmlspecialchars(
+                                                                    $activity['category'],
+                                                                    ENT_QUOTES,
+                                                                    'UTF-8'
+                                                                ) ?>
+
+                                                            </div>
+
+                                                            <?php if ($description !== ''): ?>
+
+                                                                <small class="text-secondary">
+                                                                    <?= htmlspecialchars(
+                                                                        $description,
+                                                                        ENT_QUOTES,
+                                                                        'UTF-8'
+                                                                    ) ?>
+                                                                </small>
+
+                                                            <?php endif; ?>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </td>
+
+                                                <!-- WALLET -->
+
+                                                <td>
+
+                                                    <span class="badge rounded-pill"
+                                                          style="background: #f0eaff; color: #7828e8;">
+
+                                                        <i class="bi bi-wallet2 me-1"></i>
+
+                                                        <?= htmlspecialchars(
+                                                            $activity['wallet_name'],
+                                                            ENT_QUOTES,
+                                                            'UTF-8'
+                                                        ) ?>
+
+                                                    </span>
+
+                                                </td>
+
+                                                <!-- DATE -->
+
+                                                <td>
+
+                                                    <small class="text-secondary">
+
+                                                        <?= date(
+                                                            'd M Y',
+                                                            strtotime($activity['transaction_date'])
+                                                        ) ?>
+
+                                                    </small>
+
+                                                </td>
+
+                                                <!-- AMOUNT -->
+
+                                                <td class="text-end">
+
+                                                    <span class="fw-bold <?= $amountColor ?>">
+
+                                                        <?= $amountSign . rupiah($activity['amount']) ?>
+
+                                                    </span>
+
+                                                </td>
+
+                                            </tr>
+
+                                        <?php endforeach; ?>
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                        <?php elseif (!$databaseError): ?>
+
+                            <div class="text-center py-4">
+
+                                <i class="bi bi-clock-history text-secondary"
+                                   style="font-size: 40px;"></i>
+
+                                <h6 class="fw-bold mt-3">
+                                    No Recent Activity
+                                </h6>
+
+                                <p class="text-secondary small mb-0">
+                                    Your wallet transactions will appear here.
+                                </p>
+
+                            </div>
+
+                        <?php endif; ?>
 
                     </div>
 

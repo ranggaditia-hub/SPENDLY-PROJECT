@@ -33,7 +33,7 @@ $currentPage = basename($currentPath ?: ($_SERVER['PHP_SELF'] ?? ''));
           </a>
         </li>
         <li class="nav-item">
-          <a href="transaksi.php" class="nav-link <?= $currentPage === 'transaksi.php' ? 'active' : '' ?>">
+          <a href="transactions.php" class="nav-link <?= $currentPage === 'transactions.php' ? 'active' : '' ?>">
             <i class="nav-icon bi bi-arrow-left-right"></i>
             <p>Transactions</p>
           </a>
@@ -45,7 +45,7 @@ $currentPage = basename($currentPath ?: ($_SERVER['PHP_SELF'] ?? ''));
           </a>
         </li>
         <li class="nav-item">
-          <a href="analytics.php" class="nav-link <?= $currentPage === 'analytics.php' ? 'active' : '' ?>">
+          <a href="analytic.php" class="nav-link <?= $currentPage === 'analytic.php' ? 'active' : '' ?>">
             <i class="nav-icon bi bi-bar-chart-line"></i>
             <p>Analytics</p>
           </a>

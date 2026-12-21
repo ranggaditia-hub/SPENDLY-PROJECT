@@ -279,7 +279,7 @@ foreach ($savings as $saving) {
                 <h1 class="fs-3 fw-bold mb-1">My Savings</h1>
 
                 <p class="text-secondary mb-0">
-                    Manage your savings and reach your financial goals.
+                    Manajemen tabunganmu dan raih tujuan keuanganmu.
                 </p>
 
             </div>
@@ -329,7 +329,7 @@ foreach ($savings as $saving) {
 
                                 <small class="text-success">
                                     <i class="bi bi-arrow-up"></i>
-                                    Your accumulated savings
+                                    Total Tabungan Terkumpul
                                 </small>
 
                             </div>
@@ -351,7 +351,7 @@ foreach ($savings as $saving) {
                         </h5>
 
                         <p class="text-secondary small mb-0">
-                            Track your progress and achieve your dreams.
+                            Catat perkembangan tabunganmu.
                         </p>
 
                     </div>
@@ -442,7 +442,7 @@ foreach ($savings as $saving) {
                                         </h6>
 
                                         <p class="text-secondary small">
-                                            Saving Goal
+                                            Tujuan tabungan
                                         </p>
 
                                         <div class="d-flex justify-content-between mb-2">

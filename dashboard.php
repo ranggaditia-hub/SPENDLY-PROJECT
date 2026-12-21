@@ -15,7 +15,56 @@ if (!isset($_SESSION['user_id'])) {
 $userId = $_SESSION['user_id'];
 
 // ========================================
-// 2. FETCH WALLETS
+// 2. FORMAT RUPIAH
+// ========================================
+
+function rupiah($angka) {
+    return 'Rp ' . number_format((float)$angka, 0, ',', '.');
+}
+
+// ========================================
+// 3. TOTAL BALANCE
+// ========================================
+
+$stmt = $koneksi->prepare("
+    SELECT COALESCE(SUM(balance), 0)
+    FROM wallets
+    WHERE user_id = :user_id
+");
+
+$stmt->execute(['user_id' => $userId]);
+$totalBalance = (float)$stmt->fetchColumn();
+
+// ========================================
+// 4. TOTAL INCOME
+// ========================================
+
+$stmt = $koneksi->prepare("
+    SELECT COALESCE(SUM(amount), 0)
+    FROM transactions
+    WHERE user_id = :user_id
+    AND transaction_type = 'income'
+");
+
+$stmt->execute(['user_id' => $userId]);
+$totalIncome = (float)$stmt->fetchColumn();
+
+// ========================================
+// 5. TOTAL EXPENSE
+// ========================================
+
+$stmt = $koneksi->prepare("
+    SELECT COALESCE(SUM(amount), 0)
+    FROM transactions
+    WHERE user_id = :user_id
+    AND transaction_type = 'expense'
+");
+
+$stmt->execute(['user_id' => $userId]);
+$totalExpense = (float)$stmt->fetchColumn();
+
+// ========================================
+// 6. FETCH WALLETS
 // ========================================
 
 $stmt = $koneksi->prepare("
@@ -23,28 +72,111 @@ $stmt = $koneksi->prepare("
     FROM wallets
     WHERE user_id = :user_id
     ORDER BY created_at DESC
+    LIMIT 4
 ");
 
 $stmt->execute(['user_id' => $userId]);
 $wallets = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // ========================================
-// 3. CALCULATE TOTAL BALANCE
+// 7. RECENT TRANSACTIONS
 // ========================================
 
-$totalBalance = 0;
+$stmt = $koneksi->prepare("
+    SELECT
+        t.id,
+        t.transaction_type,
+        t.category,
+        t.amount,
+        t.description,
+        t.transaction_date,
+        w.wallet_name
+    FROM transactions t
+    LEFT JOIN wallets w ON t.wallet_id = w.id
+    WHERE t.user_id = :user_id
+    ORDER BY t.transaction_date DESC, t.created_at DESC
+    LIMIT 5
+");
 
-foreach ($wallets as $wallet) {
-    $totalBalance += (float) $wallet['balance'];
+$stmt->execute(['user_id' => $userId]);
+$recentTransactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// ========================================
+// 8. CASH FLOW - LAST 6 MONTHS
+// ========================================
+
+$startDate = (new DateTime('first day of this month'))
+    ->modify('-5 months')
+    ->format('Y-m-d');
+
+$stmt = $koneksi->prepare("
+    SELECT
+        TO_CHAR(DATE_TRUNC('month', transaction_date), 'YYYY-MM') AS month_key,
+        SUM(
+            CASE
+                WHEN transaction_type = 'income' THEN amount
+                ELSE 0
+            END
+        ) AS income,
+        SUM(
+            CASE
+                WHEN transaction_type = 'expense' THEN amount
+                ELSE 0
+            END
+        ) AS expense
+    FROM transactions
+    WHERE user_id = :user_id
+    AND transaction_date >= :start_date
+    GROUP BY DATE_TRUNC('month', transaction_date)
+    ORDER BY DATE_TRUNC('month', transaction_date)
+");
+
+$stmt->execute([
+    'user_id' => $userId,
+    'start_date' => $startDate
+]);
+
+$cashFlowRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Siapkan enam bulan termasuk bulan tanpa transaksi
+$cashFlow = [];
+
+$currentMonth = new DateTime('first day of this month');
+$currentMonth->modify('-5 months');
+
+for ($i = 0; $i < 6; $i++) {
+    $monthKey = $currentMonth->format('Y-m');
+
+    $cashFlow[$monthKey] = [
+        'label' => $currentMonth->format('M'),
+        'income' => 0,
+        'expense' => 0
+    ];
+
+    $currentMonth->modify('+1 month');
 }
 
-// ========================================
-// 4. FORMAT RUPIAH
-// ========================================
+// Masukkan data transaksi ke bulan yang sesuai
+foreach ($cashFlowRows as $row) {
+    $monthKey = $row['month_key'];
 
-function rupiah($angka) {
-    return 'Rp ' . number_format((float)$angka, 0, ',', '.');
+    if (isset($cashFlow[$monthKey])) {
+        $cashFlow[$monthKey]['income'] = (float)$row['income'];
+        $cashFlow[$monthKey]['expense'] = (float)$row['expense'];
+    }
 }
+
+// Siapkan data untuk Chart.js
+$chartLabels = [];
+$chartIncome = [];
+$chartExpense = [];
+
+foreach ($cashFlow as $month) {
+    $chartLabels[] = $month['label'];
+    $chartIncome[] = $month['income'];
+    $chartExpense[] = $month['expense'];
+}
+
 ?>
 
 <!doctype html>
@@ -94,6 +226,26 @@ function rupiah($angka) {
         .wallet-name {
             word-break: break-word;
         }
+
+        .transaction-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-size: 18px;
+        }
+
+        .income-icon {
+            background: #e7f8ef;
+            color: #198754;
+        }
+
+        .expense-icon {
+            background: #fff0f0;
+            color: #dc3545;
+        }
     </style>
 </head>
 
@@ -132,15 +284,15 @@ function rupiah($angka) {
                 <div class="row g-3 mb-4">
 
                     <!-- MY BALANCE -->
-                    <div class="col-lg-4 col-md-4 col-12">
-                        <div class="card border-0 rounded-4 shadow-sm spendly-purple">
+                    <div class="col-lg-4 col-md-6 col-12">
+                        <div class="card border-0 rounded-4 shadow-sm spendly-purple h-100">
                             <div class="card-body p-4">
 
                                 <p class="mb-2">My Balance</p>
 
-                                <h2 class="fw-bold">
+                                <h3 class="fw-bold">
                                     <?= rupiah($totalBalance); ?>
-                                </h2>
+                                </h3>
 
                                 <small>Total saldo seluruh wallet</small>
 
@@ -149,13 +301,15 @@ function rupiah($angka) {
                     </div>
 
                     <!-- INCOME -->
-                    <div class="col-lg-4 col-md-4 col-12">
-                        <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="col-lg-4 col-md-6 col-12">
+                        <div class="card border-0 rounded-4 shadow-sm h-100">
                             <div class="card-body p-4">
 
                                 <p class="text-secondary mb-2">Income</p>
 
-                                <h2 class="fw-bold">Rp 0</h2>
+                                <h3 class="fw-bold text-success">
+                                    <?= rupiah($totalIncome); ?>
+                                </h3>
 
                                 <small class="text-success">
                                     <i class="bi bi-graph-up-arrow me-1"></i>
@@ -167,13 +321,15 @@ function rupiah($angka) {
                     </div>
 
                     <!-- EXPENSE -->
-                    <div class="col-lg-4 col-md-4 col-12">
-                        <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="col-lg-4 col-md-6 col-12">
+                        <div class="card border-0 rounded-4 shadow-sm h-100">
                             <div class="card-body p-4">
 
                                 <p class="text-secondary mb-2">Expense</p>
 
-                                <h2 class="fw-bold">Rp 0</h2>
+                                <h3 class="fw-bold text-danger">
+                                    <?= rupiah($totalExpense); ?>
+                                </h3>
 
                                 <small class="text-danger">
                                     <i class="bi bi-graph-down-arrow me-1"></i>
@@ -278,6 +434,13 @@ function rupiah($angka) {
 
                                 </div>
 
+                                <div class="text-end mt-3">
+                                    <a href="mywallets.php" class="text-decoration-none small">
+                                        View All Wallets
+                                        <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                </div>
+
                             </div>
 
                         </div>
@@ -291,22 +454,12 @@ function rupiah($angka) {
 
                             <div class="card-header bg-white border-0 pt-4 px-4">
 
-                                <div class="d-flex justify-content-between align-items-center">
-
-                                    <h5 class="fw-bold mb-0">
-                                        Cash Flow
-                                    </h5>
-
-                                    <select class="form-select form-select-sm rounded-3"
-                                            style="width: 110px;">
-                                        <option>Monthly</option>
-                                        <option>Yearly</option>
-                                    </select>
-
-                                </div>
+                                <h5 class="fw-bold mb-1">
+                                    Cash Flow
+                                </h5>
 
                                 <small class="text-secondary">
-                                    Income vs Expense
+                                    Income vs Expense - 6 Bulan Terakhir
                                 </small>
 
                             </div>
@@ -329,7 +482,7 @@ function rupiah($angka) {
                                     <div>
                                         <span
                                             class="d-inline-block rounded-circle me-1"
-                                            style="width: 9px; height: 9px; background: #c9b3f5;"
+                                            style="width: 9px; height: 9px; background: #f0a6ca;"
                                         ></span>
 
                                         <small class="text-secondary">
@@ -343,9 +496,138 @@ function rupiah($angka) {
                                     <canvas id="cashFlowChart"></canvas>
                                 </div>
 
-                                <small class="text-secondary d-block mt-2">
-                                    Sample data — transaction integration coming soon.
-                                </small>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- ================================== -->
+                <!-- RECENT TRANSACTIONS -->
+                <!-- ================================== -->
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-12">
+
+                        <div class="card border-0 shadow-sm rounded-4">
+
+                            <div class="card-header bg-white border-0 pt-4 px-4">
+
+                                <div class="d-flex justify-content-between align-items-center">
+
+                                    <h5 class="fw-bold mb-0">
+                                        Recent Transactions
+                                    </h5>
+
+                                    <a href="transactions.php" class="text-decoration-none small">
+                                        View All
+                                        <i class="bi bi-arrow-right"></i>
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                            <div class="card-body p-0">
+
+                                <div class="table-responsive">
+
+                                    <table class="table align-middle mb-0">
+
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th class="ps-4">Transaction</th>
+                                                <th>Wallet</th>
+                                                <th>Date</th>
+                                                <th class="text-end pe-4">Amount</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody>
+
+                                            <?php if (count($recentTransactions) > 0): ?>
+
+                                                <?php foreach ($recentTransactions as $transaction): ?>
+
+                                                    <?php
+                                                    $isIncome = $transaction['transaction_type'] === 'income';
+                                                    ?>
+
+                                                    <tr>
+
+                                                        <td class="ps-4">
+
+                                                            <div class="d-flex align-items-center gap-3">
+
+                                                                <div class="transaction-icon <?= $isIncome ? 'income-icon' : 'expense-icon'; ?>">
+                                                                    <i class="bi <?= $isIncome ? 'bi-arrow-down-left' : 'bi-arrow-up-right'; ?>"></i>
+                                                                </div>
+
+                                                                <div>
+
+                                                                    <div class="fw-semibold">
+                                                                        <?= htmlspecialchars($transaction['category'], ENT_QUOTES, 'UTF-8'); ?>
+                                                                    </div>
+
+                                                                    <small class="text-secondary">
+                                                                        <?= htmlspecialchars($transaction['description'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </td>
+
+                                                        <td>
+                                                            <?= htmlspecialchars($transaction['wallet_name'] ?? 'Wallet deleted', ENT_QUOTES, 'UTF-8'); ?>
+                                                        </td>
+
+                                                        <td>
+                                                            <?= date('d M Y', strtotime($transaction['transaction_date'])); ?>
+                                                        </td>
+
+                                                        <td class="text-end pe-4 fw-semibold <?= $isIncome ? 'text-success' : 'text-danger'; ?>">
+                                                            <?= $isIncome ? '+' : '-'; ?>
+                                                            <?= rupiah($transaction['amount']); ?>
+                                                        </td>
+
+                                                    </tr>
+
+                                                <?php endforeach; ?>
+
+                                            <?php else: ?>
+
+                                                <tr>
+                                                    <td colspan="4" class="text-center py-5">
+
+                                                        <i class="bi bi-receipt fs-1 text-secondary"></i>
+
+                                                        <p class="text-secondary mt-2 mb-0">
+                                                            No transactions yet.
+                                                        </p>
+
+                                                        <a
+                                                            href="transactions.php"
+                                                            class="btn btn-sm text-white mt-3"
+                                                            style="background-color: #7828e8;"
+                                                        >
+                                                            Add Your First Transaction
+                                                        </a>
+
+                                                    </td>
+                                                </tr>
+
+                                            <?php endif; ?>
+
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
 
                             </div>
 
@@ -379,69 +661,113 @@ function rupiah($angka) {
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
 
-<!-- CASH FLOW CHART: TEMPORARY SAMPLE DATA -->
+<!-- CASH FLOW CHART -->
 <script>
+
 const cashFlowCanvas = document.getElementById('cashFlowChart');
 
 new Chart(cashFlowCanvas, {
+
     type: 'line',
 
     data: {
-        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+        labels: <?= json_encode($chartLabels); ?>,
+
         datasets: [
+
             {
                 label: 'Income',
-                data: [8, 10, 9, 12, 11, 14],
+                data: <?= json_encode($chartIncome); ?>,
+
                 borderColor: '#7828e8',
                 backgroundColor: 'rgba(120, 40, 232, 0.10)',
+
                 borderWidth: 3,
                 tension: 0.4,
                 fill: true,
+
                 pointRadius: 4,
                 pointBackgroundColor: '#7828e8'
             },
+
             {
                 label: 'Expense',
-                data: [5, 6, 4, 7, 6, 8],
+                data: <?= json_encode($chartExpense); ?>,
+
                 borderColor: '#f0a6ca',
                 backgroundColor: 'rgba(240, 166, 202, 0.10)',
+
                 borderWidth: 3,
                 tension: 0.4,
                 fill: true,
+
                 pointRadius: 4,
                 pointBackgroundColor: '#f0a6ca'
             }
+
         ]
     },
+
     options: {
+
         responsive: true,
         maintainAspectRatio: false,
+
         plugins: {
+
             legend: {
                 display: false
+            },
+
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.dataset.label + ': Rp ' +
+                            new Intl.NumberFormat('id-ID').format(context.raw);
+                    }
+                }
             }
+
         },
+
         scales: {
+
             y: {
                 beginAtZero: true,
 
                 grid: {
                     color: '#eeeeee'
                 },
+
                 ticks: {
                     callback: function(value) {
-                        return 'Rp ' + value + ' jt';
+
+                        if (value >= 1000000) {
+                            return 'Rp ' + (value / 1000000).toFixed(1) + ' jt';
+                        }
+
+                        if (value >= 1000) {
+                            return 'Rp ' + (value / 1000).toFixed(0) + ' rb';
+                        }
+
+                        return 'Rp ' + value;
                     }
                 }
             },
+
             x: {
                 grid: {
                     display: false
                 }
             }
+
         }
+
     }
+
 });
+
 </script>
+
 </body>
 </html>
