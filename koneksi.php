@@ -1,18 +1,40 @@
+
 <?php
-$host     = "aws-0-ap-northeast-2.pooler.supabase.com"; // Ganti dengan Host dari Supabase
-$port     = "5432"; // Sesuaikan port (5432 atau 6543)
-$dbname   = "postgres";
-$user     = "postgres.etettzxeoiglaxgxccbp"; // Ganti dengan User dari Supabase
-$password = "ki7ccgg5mJo0hlCv"; // Ganti dengan Password database Anda
+
+// ========================================
+// 1. DATABASE CONFIGURATION
+// ========================================
+
+$host = getenv('DB_HOST');
+$port = getenv('DB_PORT') ?: '5432';
+$dbname = getenv('DB_NAME') ?: 'postgres';
+$user = getenv('DB_USER');
+$password = getenv('DB_PASSWORD');
+
+// Pastikan konfigurasi wajib tersedia
+if (!$host || !$user || !$password) {
+    error_log("Spendly: Database environment variables are incomplete.");
+    http_response_code(500);
+    exit("Database configuration error.");
+}
+
+// ========================================
+// 2. DATABASE CONNECTION
+// ========================================
 
 try {
-    $dsn = "pgsql:host=$host;port=$port;dbname=$dbname;";
+    $dsn = "pgsql:host=$host;port=$port;dbname=$dbname;sslmode=require";
+
     $koneksi = new PDO($dsn, $user, $password, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+        PDO::ATTR_TIMEOUT => 10
     ]);
-    // echo "Koneksi ke Supabase berhasil!";
+
 } catch (PDOException $e) {
-    die("Koneksi gagal: " . $e->getMessage());
+    error_log("Spendly Database Error: " . $e->getMessage());
+
+    http_response_code(500);
+    exit("Database connection failed.");
 }
-?>
