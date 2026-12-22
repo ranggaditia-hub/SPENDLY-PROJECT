@@ -46,9 +46,9 @@ function rupiah($amount): string
     return 'Rp ' . number_format((float) $amount, 0, ',', '.');
 }
 
-function redirectWallet(string $url = 'mywallets.php'): void
+function redirectWallet(): void
 {
-    header('Location: ' . $url);
+    header('Location: mywallets.php');
     exit;
 }
 
@@ -75,11 +75,10 @@ function validateWalletName($name): string
 
     $name = trim($name);
 
-    if (
-        $name === '' ||
-        walletNameLength($name) > 100
-    ) {
-        throw new Exception('Wallet name must contain 1–100 characters.');
+    if ($name === '' || walletNameLength($name) > 100) {
+        throw new Exception(
+            'Wallet name must contain 1–100 characters.'
+        );
     }
 
     return $name;
@@ -99,11 +98,6 @@ function validateWalletType($type): string
     return $type;
 }
 
-/**
- * NUMERIC(15,2):
- * Maximum 13 digits before decimal
- * Maximum 2 digits after decimal
- */
 function validateBalance($amount): string
 {
     if (!is_string($amount) && !is_numeric($amount)) {
@@ -113,7 +107,9 @@ function validateBalance($amount): string
     $amount = trim((string) $amount);
 
     if (!preg_match('/^\d{1,13}(\.\d{1,2})?$/D', $amount)) {
-        throw new Exception('Balance must be between 0 and 9,999,999,999,999.99.');
+        throw new Exception(
+            'Balance must be between 0 and 9,999,999,999,999.99.'
+        );
     }
 
     $parts = explode('.', $amount);
@@ -121,9 +117,7 @@ function validateBalance($amount): string
     $whole = $parts[0];
     $decimal = $parts[1] ?? '';
 
-    $decimal = str_pad($decimal, 2, '0');
-
-    return $whole . '.' . $decimal;
+    return $whole . '.' . str_pad($decimal, 2, '0');
 }
 
 function validWalletId($id): ?int
@@ -166,12 +160,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $walletId = validWalletId($_POST['wallet_id'] ?? null);
 
     $submittedToken = $_POST['csrf_token'] ?? '';
+    $sessionToken = $_SESSION['csrf_token'] ?? '';
 
     // CSRF VALIDATION
 
     if (
         !is_string($submittedToken) ||
-        !hash_equals($_SESSION['csrf_token'], $submittedToken)
+        !is_string($sessionToken) ||
+        !hash_equals($sessionToken, $submittedToken)
     ) {
         setFlash('danger', 'Invalid request. Please try again.');
         redirectWallet();
@@ -234,7 +230,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new Exception('Maximum 4 wallets reached.');
             }
 
-            // Create wallet.
+            // Insert wallet.
 
             $stmt = $koneksi->prepare("
                 INSERT INTO wallets (
@@ -282,9 +278,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_POST['wallet_type'] ?? null
             );
 
-            // Lock and verify wallet ownership.
-
             $koneksi->beginTransaction();
+
+            // Verify wallet ownership.
 
             $stmt = $koneksi->prepare("
                 SELECT id
@@ -300,11 +296,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
 
             if (!$stmt->fetch()) {
-                throw new Exception('Wallet not found or access denied.');
+                throw new Exception(
+                    'Wallet not found or access denied.'
+                );
             }
 
-            // Only update wallet information.
-            // Balance must be changed through transactions.
+            // Update wallet information only.
 
             $stmt = $koneksi->prepare("
                 UPDATE wallets
@@ -340,14 +337,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $deletePassword = $_POST['delete_password'] ?? '';
 
-            if (!is_string($deletePassword) || $deletePassword === '') {
+            if (
+                !is_string($deletePassword) ||
+                $deletePassword === ''
+            ) {
                 throw new Exception('Password is required.');
             }
 
             $koneksi->beginTransaction();
 
-            // Lock wallet first.
-            // Transaction creation should also lock this wallet.
+            // Lock wallet.
 
             $stmt = $koneksi->prepare("
                 SELECT id
@@ -363,7 +362,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
 
             if (!$stmt->fetch()) {
-                throw new Exception('Wallet not found or access denied.');
+                throw new Exception(
+                    'Wallet not found or access denied.'
+                );
             }
 
             // Verify account password.
@@ -378,16 +379,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':user_id' => $userId
             ]);
 
-            $user = $stmt->fetch();
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (
                 !$user ||
                 !password_verify($deletePassword, $user['password'])
             ) {
-                throw new Exception('Incorrect password. Wallet was not deleted.');
+                throw new Exception(
+                    'Incorrect password. Wallet was not deleted.'
+                );
             }
 
-            // Prevent deleting wallets with transaction history.
+            // Check transaction history.
 
             $stmt = $koneksi->prepare("
                 SELECT COUNT(*)
@@ -407,7 +410,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
-            // Safe to delete because no transactions exist.
+            // Delete wallet.
 
             $stmt = $koneksi->prepare("
                 DELETE FROM wallets
@@ -436,10 +439,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $koneksi->rollBack();
         }
 
-        error_log('Spendly Wallet Error: ' . $e->getMessage());
-
-        // Known validation errors can be shown to the user.
-        // Unexpected database/runtime errors stay private.
+        error_log(
+            'Spendly Wallet Error: ' . $e->getMessage()
+        );
 
         $knownErrors = [
             'Invalid wallet ID.',
@@ -457,7 +459,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'Invalid wallet action.'
         ];
 
-        $message = in_array($e->getMessage(), $knownErrors, true)
+        $message = in_array(
+            $e->getMessage(),
+            $knownErrors,
+            true
+        )
             ? $e->getMessage()
             : 'Unable to process wallet. Please try again.';
 
@@ -467,7 +473,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // ========================================
-// 7. GET WALLET DATA
+// 7. INITIALIZE PAGE DATA
 // ========================================
 
 $wallets = [];
@@ -480,6 +486,10 @@ $editWallet = null;
 $deleteWallet = null;
 
 $databaseError = false;
+
+// ========================================
+// 8. GET WALLET DATA
+// ========================================
 
 try {
 
@@ -501,10 +511,9 @@ try {
     ]);
 
     $wallets = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
     $totalWallets = count($wallets);
 
-    // Sum balance in the database to avoid PHP float accumulation.
+    // TOTAL BALANCE
 
     $stmt = $koneksi->prepare("
         SELECT COALESCE(SUM(balance), 0)
@@ -532,6 +541,7 @@ try {
         FROM transactions t
         INNER JOIN wallets w
             ON t.wallet_id = w.id
+            AND w.user_id = t.user_id
         WHERE t.user_id = :user_id
         ORDER BY
             t.transaction_date DESC,
@@ -610,7 +620,9 @@ try {
 
 } catch (Throwable $e) {
 
-    error_log('Spendly My Wallets Error: ' . $e->getMessage());
+    error_log(
+        'Spendly My Wallets Error: ' . $e->getMessage()
+    );
 
     $databaseError = true;
 }
@@ -621,7 +633,6 @@ try {
 <html lang="en">
 
 <head>
-
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -637,7 +648,6 @@ try {
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
 
     <link rel="stylesheet" href="adminlte.css">
-
 </head>
 
 <body class="layout-fixed sidebar-expand-lg bg-light" data-bs-theme="light">
@@ -652,13 +662,11 @@ try {
         <!-- PAGE HEADER -->
 
         <div class="app-content-header">
-
             <div class="container-fluid">
 
                 <div class="row align-items-center">
 
                     <div class="col-sm-6">
-
                         <h1 class="mb-1 fs-3 fw-bold">
                             My Wallets
                         </h1>
@@ -666,7 +674,6 @@ try {
                         <p class="text-secondary mb-0">
                             Manajemen semua dompet dalam satu tempat.
                         </p>
-
                     </div>
 
                     <div class="col-sm-6 text-sm-end mt-3 mt-sm-0">
@@ -679,7 +686,6 @@ try {
 
                                 <i class="bi bi-plus-lg me-2"></i>
                                 Add Wallet
-
                             </a>
 
                         <?php elseif (!$databaseError && $totalWallets >= 4): ?>
@@ -694,13 +700,10 @@ try {
                     </div>
 
                 </div>
-
             </div>
-
         </div>
 
         <div class="app-content">
-
             <div class="container-fluid">
 
                 <!-- FLASH MESSAGE -->
@@ -735,7 +738,6 @@ try {
                                 <div class="d-flex justify-content-between align-items-center">
 
                                     <div>
-
                                         <p class="mb-2 opacity-75">
                                             Total Wallet Balance
                                         </p>
@@ -747,20 +749,15 @@ try {
                                         <small class="opacity-75">
                                             <?= $totalWallets ?> Dompet Aktif
                                         </small>
-
                                     </div>
 
                                     <i class="bi bi-wallet2"
                                        style="font-size: 55px; opacity: 0.7;"></i>
 
                                 </div>
-
                             </div>
-
                         </div>
-
                     </div>
-
                 </div>
 
                 <!-- ADD WALLET FORM -->
@@ -857,15 +854,12 @@ try {
 
                                         <i class="bi bi-plus-lg me-1"></i>
                                         Create Wallet
-
                                     </button>
 
                                 </div>
 
                             </form>
-
                         </div>
-
                     </div>
 
                 <?php endif; ?>
@@ -973,15 +967,12 @@ try {
 
                                         <i class="bi bi-check-lg me-1"></i>
                                         Save Changes
-
                                     </button>
 
                                 </div>
 
                             </form>
-
                         </div>
-
                     </div>
 
                 <?php endif; ?>
@@ -1058,15 +1049,12 @@ try {
 
                                         <i class="bi bi-trash me-1"></i>
                                         Confirm Delete
-
                                     </button>
 
                                 </div>
 
                             </form>
-
                         </div>
-
                     </div>
 
                 <?php endif; ?>
@@ -1146,11 +1134,8 @@ try {
                                             </div>
 
                                         </div>
-
                                     </div>
-
                                 </div>
-
                             </div>
 
                         <?php endforeach; ?>
@@ -1175,9 +1160,7 @@ try {
                                     </p>
 
                                 </div>
-
                             </div>
-
                         </div>
 
                     <?php endif; ?>
@@ -1209,14 +1192,12 @@ try {
                                 <table class="table align-middle mb-0">
 
                                     <thead>
-
                                         <tr class="text-secondary small">
                                             <th>TRANSACTION</th>
                                             <th>WALLET</th>
                                             <th>DATE</th>
                                             <th class="text-end">AMOUNT</th>
                                         </tr>
-
                                     </thead>
 
                                     <tbody>
@@ -1290,12 +1271,10 @@ try {
                                                 <td>
 
                                                     <small class="text-secondary">
-
                                                         <?= date(
                                                             'd M Y',
                                                             strtotime($activity['transaction_date'])
                                                         ) ?>
-
                                                     </small>
 
                                                 </td>
@@ -1338,11 +1317,9 @@ try {
                         <?php endif; ?>
 
                     </div>
-
                 </div>
 
             </div>
-
         </div>
 
     </main>

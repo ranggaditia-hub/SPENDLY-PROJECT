@@ -12,14 +12,18 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-$userId = $_SESSION['user_id'];
+$userId = (int) $_SESSION['user_id'];
 
 // ========================================
-// 2. FORMAT RUPIAH
+// 2. HELPER FUNCTIONS
 // ========================================
 
 function rupiah($angka) {
-    return 'Rp ' . number_format((float)$angka, 0, ',', '.');
+    return 'Rp ' . number_format((float) $angka, 0, ',', '.');
+}
+
+function escape($value) {
+    return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
 // ========================================
@@ -32,8 +36,11 @@ $stmt = $koneksi->prepare("
     WHERE user_id = :user_id
 ");
 
-$stmt->execute(['user_id' => $userId]);
-$totalBalance = (float)$stmt->fetchColumn();
+$stmt->execute([
+    'user_id' => $userId
+]);
+
+$totalBalance = (float) $stmt->fetchColumn();
 
 // ========================================
 // 4. TOTAL INCOME
@@ -46,8 +53,11 @@ $stmt = $koneksi->prepare("
     AND transaction_type = 'income'
 ");
 
-$stmt->execute(['user_id' => $userId]);
-$totalIncome = (float)$stmt->fetchColumn();
+$stmt->execute([
+    'user_id' => $userId
+]);
+
+$totalIncome = (float) $stmt->fetchColumn();
 
 // ========================================
 // 5. TOTAL EXPENSE
@@ -60,22 +70,31 @@ $stmt = $koneksi->prepare("
     AND transaction_type = 'expense'
 ");
 
-$stmt->execute(['user_id' => $userId]);
-$totalExpense = (float)$stmt->fetchColumn();
+$stmt->execute([
+    'user_id' => $userId
+]);
+
+$totalExpense = (float) $stmt->fetchColumn();
 
 // ========================================
 // 6. FETCH WALLETS
 // ========================================
 
 $stmt = $koneksi->prepare("
-    SELECT wallet_name, wallet_type, balance
+    SELECT
+        wallet_name,
+        wallet_type,
+        balance
     FROM wallets
     WHERE user_id = :user_id
     ORDER BY created_at DESC
     LIMIT 4
 ");
 
-$stmt->execute(['user_id' => $userId]);
+$stmt->execute([
+    'user_id' => $userId
+]);
+
 $wallets = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // ========================================
@@ -92,43 +111,59 @@ $stmt = $koneksi->prepare("
         t.transaction_date,
         w.wallet_name
     FROM transactions t
-    LEFT JOIN wallets w ON t.wallet_id = w.id
+    LEFT JOIN wallets w
+        ON t.wallet_id = w.id
     WHERE t.user_id = :user_id
-    ORDER BY t.transaction_date DESC, t.created_at DESC
+    ORDER BY
+        t.transaction_date DESC,
+        t.created_at DESC
     LIMIT 5
 ");
 
-$stmt->execute(['user_id' => $userId]);
+$stmt->execute([
+    'user_id' => $userId
+]);
+
 $recentTransactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // ========================================
 // 8. CASH FLOW - LAST 6 MONTHS
 // ========================================
 
+// Tentukan awal periode enam bulan
 $startDate = (new DateTime('first day of this month'))
     ->modify('-5 months')
     ->format('Y-m-d');
 
+// Query khusus MySQL
 $stmt = $koneksi->prepare("
     SELECT
-        TO_CHAR(DATE_TRUNC('month', transaction_date), 'YYYY-MM') AS month_key,
+        DATE_FORMAT(transaction_date, '%Y-%m') AS month_key,
+
         SUM(
             CASE
-                WHEN transaction_type = 'income' THEN amount
+                WHEN transaction_type = 'income'
+                THEN amount
                 ELSE 0
             END
         ) AS income,
+
         SUM(
             CASE
-                WHEN transaction_type = 'expense' THEN amount
+                WHEN transaction_type = 'expense'
+                THEN amount
                 ELSE 0
             END
         ) AS expense
+
     FROM transactions
+
     WHERE user_id = :user_id
     AND transaction_date >= :start_date
-    GROUP BY DATE_TRUNC('month', transaction_date)
-    ORDER BY DATE_TRUNC('month', transaction_date)
+
+    GROUP BY DATE_FORMAT(transaction_date, '%Y-%m')
+
+    ORDER BY month_key ASC
 ");
 
 $stmt->execute([
@@ -138,6 +173,10 @@ $stmt->execute([
 
 $cashFlowRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// ========================================
+// 9. PREPARE SIX MONTHS DATA
+// ========================================
+
 // Siapkan enam bulan termasuk bulan tanpa transaksi
 $cashFlow = [];
 
@@ -145,6 +184,7 @@ $currentMonth = new DateTime('first day of this month');
 $currentMonth->modify('-5 months');
 
 for ($i = 0; $i < 6; $i++) {
+
     $monthKey = $currentMonth->format('Y-m');
 
     $cashFlow[$monthKey] = [
@@ -156,24 +196,33 @@ for ($i = 0; $i < 6; $i++) {
     $currentMonth->modify('+1 month');
 }
 
-// Masukkan data transaksi ke bulan yang sesuai
+// Masukkan hasil query ke data bulanan
 foreach ($cashFlowRows as $row) {
+
     $monthKey = $row['month_key'];
 
     if (isset($cashFlow[$monthKey])) {
-        $cashFlow[$monthKey]['income'] = (float)$row['income'];
-        $cashFlow[$monthKey]['expense'] = (float)$row['expense'];
+
+        $cashFlow[$monthKey]['income'] = (float) $row['income'];
+
+        $cashFlow[$monthKey]['expense'] = (float) $row['expense'];
     }
 }
 
-// Siapkan data untuk Chart.js
+// ========================================
+// 10. PREPARE CHART DATA
+// ========================================
+
 $chartLabels = [];
 $chartIncome = [];
 $chartExpense = [];
 
 foreach ($cashFlow as $month) {
+
     $chartLabels[] = $month['label'];
+
     $chartIncome[] = $month['income'];
+
     $chartExpense[] = $month['expense'];
 }
 
@@ -183,6 +232,7 @@ foreach ($cashFlow as $month) {
 <html lang="en">
 
 <head>
+
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -210,6 +260,7 @@ foreach ($cashFlow as $month) {
     <link rel="stylesheet" href="adminlte.css">
 
     <style>
+
         .spendly-purple {
             background-color: #7828e8;
             color: white;
@@ -246,7 +297,9 @@ foreach ($cashFlow as $month) {
             background: #fff0f0;
             color: #dc3545;
         }
+
     </style>
+
 </head>
 
 <body class="layout-fixed sidebar-expand-lg bg-light" data-bs-theme="light">
@@ -254,27 +307,34 @@ foreach ($cashFlow as $month) {
 <div class="app-wrapper">
 
     <!-- HEADER -->
-    <?php include('header.php'); ?>
+    <?php include 'header.php'; ?>
 
     <!-- SIDEBAR -->
-    <?php include('sidebar.php'); ?>
+    <?php include 'sidebar.php'; ?>
 
     <!-- MAIN CONTENT -->
     <main class="app-main">
 
         <!-- PAGE HEADER -->
         <div class="app-content-header">
+
             <div class="container-fluid">
+
                 <div class="row">
+
                     <div class="col-sm-6">
                         <h1 class="mb-0 fs-3">Dashboard</h1>
                     </div>
+
                 </div>
+
             </div>
+
         </div>
 
         <!-- PAGE CONTENT -->
         <div class="app-content">
+
             <div class="container-fluid">
 
                 <!-- ================================== -->
@@ -285,7 +345,9 @@ foreach ($cashFlow as $month) {
 
                     <!-- MY BALANCE -->
                     <div class="col-lg-4 col-md-6 col-12">
+
                         <div class="card border-0 rounded-4 shadow-sm spendly-purple h-100">
+
                             <div class="card-body p-4">
 
                                 <p class="mb-2">My Balance</p>
@@ -297,12 +359,16 @@ foreach ($cashFlow as $month) {
                                 <small>Total saldo seluruh wallet</small>
 
                             </div>
+
                         </div>
+
                     </div>
 
                     <!-- INCOME -->
                     <div class="col-lg-4 col-md-6 col-12">
+
                         <div class="card border-0 rounded-4 shadow-sm h-100">
+
                             <div class="card-body p-4">
 
                                 <p class="text-secondary mb-2">Income</p>
@@ -317,12 +383,16 @@ foreach ($cashFlow as $month) {
                                 </small>
 
                             </div>
+
                         </div>
+
                     </div>
 
                     <!-- EXPENSE -->
                     <div class="col-lg-4 col-md-6 col-12">
+
                         <div class="card border-0 rounded-4 shadow-sm h-100">
+
                             <div class="card-body p-4">
 
                                 <p class="text-secondary mb-2">Expense</p>
@@ -337,7 +407,9 @@ foreach ($cashFlow as $month) {
                                 </small>
 
                             </div>
+
                         </div>
+
                     </div>
 
                 </div>
@@ -391,7 +463,7 @@ foreach ($cashFlow as $month) {
                                                         <i class="bi bi-wallet2 fs-4 text-primary"></i>
 
                                                         <strong class="wallet-name">
-                                                            <?= htmlspecialchars($wallet['wallet_name'], ENT_QUOTES, 'UTF-8'); ?>
+                                                            <?= escape($wallet['wallet_name']); ?>
                                                         </strong>
 
                                                     </div>
@@ -401,7 +473,7 @@ foreach ($cashFlow as $month) {
                                                     </h6>
 
                                                     <small class="text-secondary">
-                                                        <?= htmlspecialchars($wallet['wallet_type'], ENT_QUOTES, 'UTF-8'); ?>
+                                                        <?= escape($wallet['wallet_type']); ?>
                                                     </small>
 
                                                 </div>
@@ -435,10 +507,15 @@ foreach ($cashFlow as $month) {
                                 </div>
 
                                 <div class="text-end mt-3">
-                                    <a href="mywallets.php" class="text-decoration-none small">
+
+                                    <a
+                                        href="mywallets.php"
+                                        class="text-decoration-none small"
+                                    >
                                         View All Wallets
                                         <i class="bi bi-arrow-right"></i>
                                     </a>
+
                                 </div>
 
                             </div>
@@ -469,6 +546,7 @@ foreach ($cashFlow as $month) {
                                 <div class="d-flex gap-4 mb-3">
 
                                     <div>
+
                                         <span
                                             class="d-inline-block rounded-circle me-1"
                                             style="width: 9px; height: 9px; background: #7828e8;"
@@ -477,9 +555,11 @@ foreach ($cashFlow as $month) {
                                         <small class="text-secondary">
                                             Income
                                         </small>
+
                                     </div>
 
                                     <div>
+
                                         <span
                                             class="d-inline-block rounded-circle me-1"
                                             style="width: 9px; height: 9px; background: #f0a6ca;"
@@ -488,6 +568,7 @@ foreach ($cashFlow as $month) {
                                         <small class="text-secondary">
                                             Expense
                                         </small>
+
                                     </div>
 
                                 </div>
@@ -522,7 +603,10 @@ foreach ($cashFlow as $month) {
                                         Recent Transactions
                                     </h5>
 
-                                    <a href="transactions.php" class="text-decoration-none small">
+                                    <a
+                                        href="transactions.php"
+                                        class="text-decoration-none small"
+                                    >
                                         View All
                                         <i class="bi bi-arrow-right"></i>
                                     </a>
@@ -538,12 +622,14 @@ foreach ($cashFlow as $month) {
                                     <table class="table align-middle mb-0">
 
                                         <thead class="table-light">
+
                                             <tr>
                                                 <th class="ps-4">Transaction</th>
                                                 <th>Wallet</th>
                                                 <th>Date</th>
                                                 <th class="text-end pe-4">Amount</th>
                                             </tr>
+
                                         </thead>
 
                                         <tbody>
@@ -563,17 +649,19 @@ foreach ($cashFlow as $month) {
                                                             <div class="d-flex align-items-center gap-3">
 
                                                                 <div class="transaction-icon <?= $isIncome ? 'income-icon' : 'expense-icon'; ?>">
+
                                                                     <i class="bi <?= $isIncome ? 'bi-arrow-down-left' : 'bi-arrow-up-right'; ?>"></i>
+
                                                                 </div>
 
                                                                 <div>
 
                                                                     <div class="fw-semibold">
-                                                                        <?= htmlspecialchars($transaction['category'], ENT_QUOTES, 'UTF-8'); ?>
+                                                                        <?= escape($transaction['category']); ?>
                                                                     </div>
 
                                                                     <small class="text-secondary">
-                                                                        <?= htmlspecialchars($transaction['description'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
+                                                                        <?= escape($transaction['description']); ?>
                                                                     </small>
 
                                                                 </div>
@@ -583,7 +671,7 @@ foreach ($cashFlow as $month) {
                                                         </td>
 
                                                         <td>
-                                                            <?= htmlspecialchars($transaction['wallet_name'] ?? 'Wallet deleted', ENT_QUOTES, 'UTF-8'); ?>
+                                                            <?= escape($transaction['wallet_name'] ?? 'Wallet deleted'); ?>
                                                         </td>
 
                                                         <td>
@@ -591,8 +679,11 @@ foreach ($cashFlow as $month) {
                                                         </td>
 
                                                         <td class="text-end pe-4 fw-semibold <?= $isIncome ? 'text-success' : 'text-danger'; ?>">
+
                                                             <?= $isIncome ? '+' : '-'; ?>
+
                                                             <?= rupiah($transaction['amount']); ?>
+
                                                         </td>
 
                                                     </tr>
@@ -602,6 +693,7 @@ foreach ($cashFlow as $month) {
                                             <?php else: ?>
 
                                                 <tr>
+
                                                     <td colspan="4" class="text-center py-5">
 
                                                         <i class="bi bi-receipt fs-1 text-secondary"></i>
@@ -619,6 +711,7 @@ foreach ($cashFlow as $month) {
                                                         </a>
 
                                                     </td>
+
                                                 </tr>
 
                                             <?php endif; ?>
@@ -638,12 +731,13 @@ foreach ($cashFlow as $month) {
                 </div>
 
             </div>
+
         </div>
 
     </main>
 
     <!-- FOOTER -->
-    <?php include('footer.php'); ?>
+    <?php include 'footer.php'; ?>
 
 </div>
 
@@ -661,111 +755,139 @@ foreach ($cashFlow as $month) {
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
 
+<!-- ================================== -->
 <!-- CASH FLOW CHART -->
+<!-- ================================== -->
+
 <script>
 
 const cashFlowCanvas = document.getElementById('cashFlowChart');
 
-new Chart(cashFlowCanvas, {
+const chartLabels = <?= json_encode($chartLabels, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
-    type: 'line',
+const chartIncome = <?= json_encode($chartIncome, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
-    data: {
-        labels: <?= json_encode($chartLabels); ?>,
+const chartExpense = <?= json_encode($chartExpense, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
-        datasets: [
+if (cashFlowCanvas) {
 
-            {
-                label: 'Income',
-                data: <?= json_encode($chartIncome); ?>,
+    new Chart(cashFlowCanvas, {
 
-                borderColor: '#7828e8',
-                backgroundColor: 'rgba(120, 40, 232, 0.10)',
+        type: 'line',
 
-                borderWidth: 3,
-                tension: 0.4,
-                fill: true,
+        data: {
 
-                pointRadius: 4,
-                pointBackgroundColor: '#7828e8'
-            },
+            labels: chartLabels,
 
-            {
-                label: 'Expense',
-                data: <?= json_encode($chartExpense); ?>,
+            datasets: [
 
-                borderColor: '#f0a6ca',
-                backgroundColor: 'rgba(240, 166, 202, 0.10)',
+                {
+                    label: 'Income',
+                    data: chartIncome,
 
-                borderWidth: 3,
-                tension: 0.4,
-                fill: true,
+                    borderColor: '#7828e8',
+                    backgroundColor: 'rgba(120, 40, 232, 0.10)',
 
-                pointRadius: 4,
-                pointBackgroundColor: '#f0a6ca'
-            }
+                    borderWidth: 3,
+                    tension: 0.4,
+                    fill: true,
 
-        ]
-    },
+                    pointRadius: 4,
+                    pointBackgroundColor: '#7828e8'
+                },
 
-    options: {
+                {
+                    label: 'Expense',
+                    data: chartExpense,
 
-        responsive: true,
-        maintainAspectRatio: false,
+                    borderColor: '#f0a6ca',
+                    backgroundColor: 'rgba(240, 166, 202, 0.10)',
 
-        plugins: {
+                    borderWidth: 3,
+                    tension: 0.4,
+                    fill: true,
 
-            legend: {
-                display: false
-            },
-
-            tooltip: {
-                callbacks: {
-                    label: function(context) {
-                        return context.dataset.label + ': Rp ' +
-                            new Intl.NumberFormat('id-ID').format(context.raw);
-                    }
+                    pointRadius: 4,
+                    pointBackgroundColor: '#f0a6ca'
                 }
-            }
+
+            ]
 
         },
 
-        scales: {
+        options: {
 
-            y: {
-                beginAtZero: true,
+            responsive: true,
+            maintainAspectRatio: false,
 
-                grid: {
-                    color: '#eeeeee'
+            plugins: {
+
+                legend: {
+                    display: false
                 },
 
-                ticks: {
-                    callback: function(value) {
+                tooltip: {
 
-                        if (value >= 1000000) {
-                            return 'Rp ' + (value / 1000000).toFixed(1) + ' jt';
+                    callbacks: {
+
+                        label: function(context) {
+
+                            return context.dataset.label + ': Rp ' +
+                                new Intl.NumberFormat('id-ID').format(context.raw);
+
                         }
 
-                        if (value >= 1000) {
-                            return 'Rp ' + (value / 1000).toFixed(0) + ' rb';
-                        }
-
-                        return 'Rp ' + value;
                     }
+
                 }
+
             },
 
-            x: {
-                grid: {
-                    display: false
+            scales: {
+
+                y: {
+
+                    beginAtZero: true,
+
+                    grid: {
+                        color: '#eeeeee'
+                    },
+
+                    ticks: {
+
+                        callback: function(value) {
+
+                            if (value >= 1000000) {
+                                return 'Rp ' + (value / 1000000).toFixed(1) + ' jt';
+                            }
+
+                            if (value >= 1000) {
+                                return 'Rp ' + (value / 1000).toFixed(0) + ' rb';
+                            }
+
+                            return 'Rp ' + value;
+
+                        }
+
+                    }
+
+                },
+
+                x: {
+
+                    grid: {
+                        display: false
+                    }
+
                 }
+
             }
 
         }
 
-    }
+    });
 
-});
+}
 
 </script>
 

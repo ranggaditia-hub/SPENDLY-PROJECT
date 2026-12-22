@@ -817,7 +817,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <h3 class="mb-0">Transactions</h3>
 
                 <p class="text-muted mb-0">
-                    Manage and record your income and expenses.
+                    Manajemen dan catat income dan expenses.
                 </p>
 
             </div>
@@ -866,7 +866,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </h4>
 
                                 <small class="text-muted">
-                                    Total money received
+                                    Total uang diterima
                                 </small>
 
                             </div>
@@ -894,7 +894,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </h4>
 
                                 <small class="text-muted">
-                                    Total money spent
+                                    Total uang dikeluarkan
                                 </small>
 
                             </div>
@@ -924,7 +924,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </h4>
 
                                 <small class="text-muted">
-                                    Income minus expenses
+                                    Income dikurangi expenses
                                 </small>
 
                             </div>
@@ -952,7 +952,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </h4>
 
                                 <small class="text-muted">
-                                    Recorded transactions
+                                    Catat transaksi.
                                 </small>
 
                             </div>
@@ -974,7 +974,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </h5>
 
                         <p class="text-muted mb-0">
-                            View and manage your transactions.
+                            Lihat dan manajemen transaksi.
                         </p>
 
                     </div>
