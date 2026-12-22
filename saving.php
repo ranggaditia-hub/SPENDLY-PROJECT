@@ -8,11 +8,16 @@ require_once 'koneksi.php';
 // ========================================
 
 if (!isset($_SESSION['user_id'])) {
-    header("Location: index.php");
+    header('Location: index.php');
     exit;
 }
 
-$userId = $_SESSION['user_id'];
+$userId = (int) $_SESSION['user_id'];
+
+if (!isset($koneksi) || !($koneksi instanceof PDO)) {
+    error_log('Spendly: Invalid database connection.');
+    exit('Database connection failed.');
+}
 
 // ========================================
 // 2. CSRF TOKEN
@@ -26,12 +31,43 @@ if (empty($_SESSION['csrf_token'])) {
 // 3. HELPER
 // ========================================
 
-function rupiah($amount) {
-    return 'Rp' . number_format((float)$amount, 0, ',', '.');
+function rupiah($amount)
+{
+    return 'Rp' . number_format((float) $amount, 0, ',', '.');
 }
 
-function e($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+function e($value)
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+function validMoney($value, $allowZero = false)
+{
+    if (!is_scalar($value) || $value === '' || !is_numeric($value)) {
+        return false;
+    }
+
+    $amount = (float) $value;
+
+    // DECIMAL(15,2) maximum
+    $maximum = 9999999999999.99;
+
+    if (!is_finite($amount) || $amount > $maximum) {
+        return false;
+    }
+
+    return $allowZero ? $amount >= 0 : $amount > 0;
+}
+
+function validDate($date)
+{
+    if ($date === '') {
+        return true;
+    }
+
+    $parsed = DateTime::createFromFormat('!Y-m-d', $date);
+
+    return $parsed && $parsed->format('Y-m-d') === $date;
 }
 
 // ========================================
@@ -51,129 +87,216 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (
         empty($_POST['csrf_token']) ||
-        !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
+        !hash_equals($_SESSION['csrf_token'], (string) $_POST['csrf_token'])
     ) {
-        die('Invalid CSRF token.');
+        http_response_code(403);
+        exit('Invalid CSRF token.');
     }
 
     $action = $_POST['action'] ?? '';
 
-    // CREATE GOAL
+    try {
 
-    if ($action === 'create_goal') {
+        // ------------------------------------
+        // CREATE SAVING GOAL
+        // ------------------------------------
 
-        $name = trim($_POST['saving_name'] ?? '');
-        $target = $_POST['target_amount'] ?? '';
-        $current = $_POST['current_amount'] ?? '0';
-        $date = $_POST['target_date'] ?? '';
+        if ($action === 'create_goal') {
 
-        if (
-            $name === '' ||
-            !is_numeric($target) ||
-            !is_numeric($current) ||
-            (float)$target <= 0 ||
-            (float)$current < 0
-        ) {
-            $_SESSION['flash_message'] = 'Please enter valid saving information.';
-            $_SESSION['flash_type'] = 'danger';
+            $name = trim($_POST['saving_name'] ?? '');
+            $target = $_POST['target_amount'] ?? '';
+            $current = $_POST['current_amount'] ?? '0';
+            $date = trim($_POST['target_date'] ?? '');
 
-        } else {
-
-            $stmt = $koneksi->prepare("
-                INSERT INTO savings
-                (user_id, saving_name, target_amount, current_amount, target_date)
-                VALUES
-                (:user_id, :saving_name, :target_amount, :current_amount, :target_date)
-            ");
-
-            $stmt->execute([
-                ':user_id' => $userId,
-                ':saving_name' => $name,
-                ':target_amount' => $target,
-                ':current_amount' => $current,
-                ':target_date' => $date !== '' ? $date : null
-            ]);
-
-            $_SESSION['flash_message'] = 'Saving goal created successfully!';
-            $_SESSION['flash_type'] = 'success';
-        }
-    }
-
-    // ADD MONEY
-
-    elseif ($action === 'add_money') {
-
-        $savingId = filter_input(INPUT_POST, 'saving_id', FILTER_VALIDATE_INT);
-        $amount = $_POST['amount'] ?? '';
-
-        if (
-            !$savingId ||
-            !is_numeric($amount) ||
-            (float)$amount <= 0
-        ) {
-            $_SESSION['flash_message'] = 'Please enter a valid amount.';
-            $_SESSION['flash_type'] = 'danger';
-
-        } else {
-
-            $stmt = $koneksi->prepare("
-                UPDATE savings
-                SET current_amount = current_amount + :amount
-                WHERE id = :id
-                AND user_id = :user_id
-            ");
-
-            $stmt->execute([
-                ':amount' => $amount,
-                ':id' => $savingId,
-                ':user_id' => $userId
-            ]);
-
-            if ($stmt->rowCount() > 0) {
-                $_SESSION['flash_message'] = 'Savings updated successfully!';
-                $_SESSION['flash_type'] = 'success';
-            } else {
-                $_SESSION['flash_message'] = 'Saving goal not found.';
+            if (
+                $name === '' ||
+                mb_strlen($name) > 100 ||
+                !validMoney($target) ||
+                !validMoney($current, true) ||
+                (float) $current > (float) $target ||
+                !validDate($date)
+            ) {
+                $_SESSION['flash_message'] = 'Please enter valid saving information. Initial savings cannot exceed the target.';
                 $_SESSION['flash_type'] = 'danger';
+
+            } else {
+
+                $stmt = $koneksi->prepare("
+                    INSERT INTO savings (
+                        user_id,
+                        saving_name,
+                        target_amount,
+                        current_amount,
+                        target_date
+                    )
+                    VALUES (
+                        :user_id,
+                        :saving_name,
+                        :target_amount,
+                        :current_amount,
+                        :target_date
+                    )
+                ");
+
+                $stmt->execute([
+                    ':user_id' => $userId,
+                    ':saving_name' => $name,
+                    ':target_amount' => $target,
+                    ':current_amount' => $current,
+                    ':target_date' => $date !== '' ? $date : null
+                ]);
+
+                $_SESSION['flash_message'] = 'Saving goal created successfully!';
+                $_SESSION['flash_type'] = 'success';
             }
         }
-    }
 
-    // DELETE GOAL
+        // ------------------------------------
+        // ADD MONEY
+        // ------------------------------------
 
-    elseif ($action === 'delete_goal') {
+        elseif ($action === 'add_money') {
 
-        $savingId = filter_input(INPUT_POST, 'saving_id', FILTER_VALIDATE_INT);
+            $savingId = filter_var(
+                $_POST['saving_id'] ?? null,
+                FILTER_VALIDATE_INT
+            );
 
-        if (!$savingId) {
+            $amount = $_POST['amount'] ?? '';
 
-            $_SESSION['flash_message'] = 'Invalid saving goal.';
-            $_SESSION['flash_type'] = 'danger';
+            if (!$savingId || !validMoney($amount)) {
 
-        } else {
-
-            $stmt = $koneksi->prepare("
-                DELETE FROM savings
-                WHERE id = :id
-                AND user_id = :user_id
-            ");
-
-            $stmt->execute([
-                ':id' => $savingId,
-                ':user_id' => $userId
-            ]);
-
-            if ($stmt->rowCount() > 0) {
-                $_SESSION['flash_message'] = 'Saving goal deleted successfully!';
-                $_SESSION['flash_type'] = 'success';
-            } else {
-                $_SESSION['flash_message'] = 'Saving goal not found.';
+                $_SESSION['flash_message'] = 'Please enter a valid saving goal and amount.';
                 $_SESSION['flash_type'] = 'danger';
+
+            } else {
+
+                $koneksi->beginTransaction();
+
+                // Lock the selected goal while updating it.
+                $stmt = $koneksi->prepare("
+                    SELECT id, current_amount, target_amount
+                    FROM savings
+                    WHERE id = :id
+                    AND user_id = :user_id
+                    FOR UPDATE
+                ");
+
+                $stmt->execute([
+                    ':id' => $savingId,
+                    ':user_id' => $userId
+                ]);
+
+                $goal = $stmt->fetch(PDO::FETCH_ASSOC);
+
+                if (!$goal) {
+
+                    $koneksi->rollBack();
+
+                    $_SESSION['flash_message'] = 'Saving goal not found.';
+                    $_SESSION['flash_type'] = 'danger';
+
+                } else {
+
+                    $current = (float) $goal['current_amount'];
+                    $target = (float) $goal['target_amount'];
+                    $addition = (float) $amount;
+
+                    if ($current >= $target) {
+
+                        $koneksi->rollBack();
+
+                        $_SESSION['flash_message'] = 'This saving goal has already been completed.';
+                        $_SESSION['flash_type'] = 'danger';
+
+                    } elseif ($addition > ($target - $current)) {
+
+                        $koneksi->rollBack();
+
+                        $_SESSION['flash_message'] = 'Amount exceeds the remaining saving target.';
+                        $_SESSION['flash_type'] = 'danger';
+
+                    } else {
+
+                        $update = $koneksi->prepare("
+                            UPDATE savings
+                            SET current_amount = current_amount + :amount
+                            WHERE id = :id
+                            AND user_id = :user_id
+                        ");
+
+                        $update->execute([
+                            ':amount' => $amount,
+                            ':id' => $savingId,
+                            ':user_id' => $userId
+                        ]);
+
+                        $koneksi->commit();
+
+                        $_SESSION['flash_message'] = 'Savings updated successfully!';
+                        $_SESSION['flash_type'] = 'success';
+                    }
+                }
             }
         }
+
+        // ------------------------------------
+        // DELETE SAVING GOAL
+        // ------------------------------------
+
+        elseif ($action === 'delete_goal') {
+
+            $savingId = filter_var(
+                $_POST['saving_id'] ?? null,
+                FILTER_VALIDATE_INT
+            );
+
+            if (!$savingId) {
+
+                $_SESSION['flash_message'] = 'Invalid saving goal.';
+                $_SESSION['flash_type'] = 'danger';
+
+            } else {
+
+                $stmt = $koneksi->prepare("
+                    DELETE FROM savings
+                    WHERE id = :id
+                    AND user_id = :user_id
+                ");
+
+                $stmt->execute([
+                    ':id' => $savingId,
+                    ':user_id' => $userId
+                ]);
+
+                if ($stmt->rowCount() > 0) {
+                    $_SESSION['flash_message'] = 'Saving goal deleted successfully!';
+                    $_SESSION['flash_type'] = 'success';
+                } else {
+                    $_SESSION['flash_message'] = 'Saving goal not found.';
+                    $_SESSION['flash_type'] = 'danger';
+                }
+            }
+        }
+
+        else {
+            $_SESSION['flash_message'] = 'Invalid action.';
+            $_SESSION['flash_type'] = 'danger';
+        }
+
+    } catch (Throwable $e) {
+
+        if ($koneksi->inTransaction()) {
+            $koneksi->rollBack();
+        }
+
+        error_log('Spendly Savings Error: ' . $e->getMessage());
+
+        $_SESSION['flash_message'] = 'Something went wrong. Please try again.';
+        $_SESSION['flash_type'] = 'danger';
     }
 
-    header("Location: saving.php");
+    header('Location: saving.php');
     exit;
 }
 
@@ -182,13 +305,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ========================================
 
 $stmt = $koneksi->prepare("
-    SELECT *
+    SELECT
+        id,
+        saving_name,
+        target_amount,
+        current_amount,
+        target_date,
+        created_at
     FROM savings
     WHERE user_id = :user_id
-    ORDER BY created_at DESC
+    ORDER BY created_at DESC, id DESC
 ");
 
-$stmt->execute([':user_id' => $userId]);
+$stmt->execute([
+    ':user_id' => $userId
+]);
 
 $savings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -199,7 +330,7 @@ $savings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $totalSavings = 0;
 
 foreach ($savings as $saving) {
-    $totalSavings += (float)$saving['current_amount'];
+    $totalSavings += (float) $saving['current_amount'];
 }
 
 ?>
@@ -271,8 +402,6 @@ foreach ($savings as $saving) {
 
     <main class="app-main">
 
-        <!-- PAGE HEADER -->
-
         <div class="app-content-header">
             <div class="container-fluid">
 
@@ -304,7 +433,7 @@ foreach ($savings as $saving) {
 
                 <?php endif; ?>
 
-                <!-- TOTAL SAVINGS -->
+                <!-- SAVINGS OVERVIEW -->
 
                 <h5 class="fw-bold mb-3">Savings Overview</h5>
 
@@ -340,7 +469,7 @@ foreach ($savings as $saving) {
 
                 </div>
 
-                <!-- SAVING GOALS HEADER -->
+                <!-- GOALS HEADER -->
 
                 <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
 
@@ -401,18 +530,21 @@ foreach ($savings as $saving) {
 
                             <?php
 
-                                $target = (float)$saving['target_amount'];
-                                $current = (float)$saving['current_amount'];
+                            $target = (float) $saving['target_amount'];
+                            $current = (float) $saving['current_amount'];
 
-                                $progress = $target > 0
-                                    ? min(($current / $target) * 100, 100)
-                                    : 0;
+                            $progress = $target > 0
+                                ? min(($current / $target) * 100, 100)
+                                : 0;
 
-                                $remaining = max($target - $current, 0);
+                            $remaining = max($target - $current, 0);
 
-                                $goalId = (int)$saving['id'];
-                                $detailModal = 'detailModal' . $goalId;
-                                $deleteModal = 'deleteModal' . $goalId;
+                            $goalId = (int) $saving['id'];
+
+                            $detailModal = 'detailModal' . $goalId;
+                            $deleteModal = 'deleteModal' . $goalId;
+
+                            $completed = $current >= $target;
 
                             ?>
 
@@ -431,7 +563,7 @@ foreach ($savings as $saving) {
                                             <span class="badge rounded-pill align-self-start"
                                                   style="background:#f3ebff;color:#7828e8;">
 
-                                                <?= $progress >= 100 ? 'Completed' : 'In Progress'; ?>
+                                                <?= $completed ? 'Completed' : 'In Progress'; ?>
 
                                             </span>
 
@@ -460,6 +592,10 @@ foreach ($savings as $saving) {
                                         <div class="progress saving-progress rounded-pill mb-3">
 
                                             <div class="progress-bar rounded-pill"
+                                                 role="progressbar"
+                                                 aria-valuenow="<?= round($progress, 1); ?>"
+                                                 aria-valuemin="0"
+                                                 aria-valuemax="100"
                                                  style="width:<?= $progress; ?>%;background:#7828e8;">
                                             </div>
 
@@ -483,12 +619,12 @@ foreach ($savings as $saving) {
 
                                         <!-- ACTION BUTTONS -->
 
-                                        <div class="d-flex gap-2 mt-3">
+                                        <div class="d-flex gap-2 mt-3 flex-wrap">
 
                                             <button class="btn btn-sm saving-purple rounded-3 px-3"
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#addMoneyModal"
-                                                    <?= $progress >= 100 ? 'disabled' : ''; ?>>
+                                                    <?= $completed ? 'disabled' : ''; ?>>
 
                                                 <i class="bi bi-plus-circle me-1"></i>
                                                 Add Money
@@ -669,7 +805,7 @@ foreach ($savings as $saving) {
 
                             </div>
 
-                            <!-- DELETE CONFIRMATION MODAL -->
+                            <!-- DELETE MODAL -->
 
                             <div class="modal fade"
                                  id="<?= $deleteModal; ?>"
@@ -761,10 +897,12 @@ foreach ($savings as $saving) {
 
             <form method="POST" action="saving.php">
 
-                <input type="hidden" name="csrf_token"
+                <input type="hidden"
+                       name="csrf_token"
                        value="<?= e($_SESSION['csrf_token']); ?>">
 
-                <input type="hidden" name="action"
+                <input type="hidden"
+                       name="action"
                        value="create_goal">
 
                 <div class="modal-header border-0">
@@ -805,7 +943,8 @@ foreach ($savings as $saving) {
                         <input type="number"
                                name="target_amount"
                                class="form-control"
-                               min="1"
+                               min="0.01"
+                               max="9999999999999.99"
                                step="0.01"
                                placeholder="Enter target amount"
                                required>
@@ -822,6 +961,7 @@ foreach ($savings as $saving) {
                                name="current_amount"
                                class="form-control"
                                min="0"
+                               max="9999999999999.99"
                                step="0.01"
                                value="0"
                                required>
@@ -875,10 +1015,12 @@ foreach ($savings as $saving) {
 
             <form method="POST" action="saving.php">
 
-                <input type="hidden" name="csrf_token"
+                <input type="hidden"
+                       name="csrf_token"
                        value="<?= e($_SESSION['csrf_token']); ?>">
 
-                <input type="hidden" name="action"
+                <input type="hidden"
+                       name="action"
                        value="add_money">
 
                 <div class="modal-header border-0">
@@ -911,9 +1053,9 @@ foreach ($savings as $saving) {
 
                             <?php foreach ($savings as $saving): ?>
 
-                                <?php if ((float)$saving['current_amount'] < (float)$saving['target_amount']): ?>
+                                <?php if ((float) $saving['current_amount'] < (float) $saving['target_amount']): ?>
 
-                                    <option value="<?= (int)$saving['id']; ?>">
+                                    <option value="<?= (int) $saving['id']; ?>">
                                         <?= e($saving['saving_name']); ?>
                                     </option>
 
@@ -935,6 +1077,7 @@ foreach ($savings as $saving) {
                                name="amount"
                                class="form-control"
                                min="0.01"
+                               max="9999999999999.99"
                                step="0.01"
                                placeholder="Enter amount"
                                required>

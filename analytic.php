@@ -8,22 +8,22 @@ require_once 'koneksi.php';
 // ========================================
 
 if (!isset($_SESSION['user_id'])) {
-    header("Location: index.php");
+    header('Location: index.php');
     exit;
 }
 
-$userId = $_SESSION['user_id'];
+$userId = (int) $_SESSION['user_id'];
 
 // ========================================
 // 2. HELPER
 // ========================================
 
 function rupiah($amount) {
-    return 'Rp ' . number_format((float)$amount, 0, ',', '.');
+    return 'Rp ' . number_format((float) $amount, 0, ',', '.');
 }
 
 function e($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
 // ========================================
@@ -37,7 +37,11 @@ if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $selectedMonth)) {
 }
 
 $startDate = $selectedMonth . '-01';
-$endDate = date('Y-m-d', strtotime($startDate . ' +1 month'));
+
+$endDate = date(
+    'Y-m-d',
+    strtotime($startDate . ' +1 month')
+);
 
 $selectedMonthLabel = date(
     'F Y',
@@ -51,29 +55,39 @@ $selectedMonthLabel = date(
 $stmt = $koneksi->prepare("
     SELECT
         COALESCE(SUM(
-            CASE WHEN transaction_type = 'income'
-            THEN amount ELSE 0 END
+            CASE
+                WHEN transaction_type = 'income'
+                THEN amount ELSE 0
+            END
         ), 0) AS total_income,
 
         COALESCE(SUM(
-            CASE WHEN transaction_type = 'expense'
-            THEN amount ELSE 0 END
+            CASE
+                WHEN transaction_type = 'expense'
+                THEN amount ELSE 0
+            END
         ), 0) AS total_expense,
 
         COUNT(*) AS total_transactions
 
     FROM transactions
+
     WHERE user_id = ?
     AND transaction_date >= ?
     AND transaction_date < ?
 ");
 
-$stmt->execute([$userId, $startDate, $endDate]);
+$stmt->execute([
+    $userId,
+    $startDate,
+    $endDate
+]);
+
 $summary = $stmt->fetch(PDO::FETCH_ASSOC);
 
-$totalIncome = (float)$summary['total_income'];
-$totalExpense = (float)$summary['total_expense'];
-$totalTransactions = (int)$summary['total_transactions'];
+$totalIncome = (float) ($summary['total_income'] ?? 0);
+$totalExpense = (float) ($summary['total_expense'] ?? 0);
+$totalTransactions = (int) ($summary['total_transactions'] ?? 0);
 
 $netBalance = $totalIncome - $totalExpense;
 
@@ -88,54 +102,60 @@ $stmt = $koneksi->prepare("
 ");
 
 $stmt->execute([$userId]);
-$totalSavings = (float)$stmt->fetchColumn();
+
+$totalSavings = (float) $stmt->fetchColumn();
 
 // ========================================
 // 6. MONTHLY COMPARISON - LAST 6 MONTHS
 // ========================================
 
+$comparisonStartDate = date(
+    'Y-m-01',
+    strtotime($startDate . ' -5 months')
+);
+
 $stmt = $koneksi->prepare("
     SELECT
-        DATE_TRUNC('month', transaction_date) AS month_date,
+        DATE_FORMAT(transaction_date, '%Y-%m') AS month_key,
 
         COALESCE(SUM(
-            CASE WHEN transaction_type = 'income'
-            THEN amount ELSE 0 END
+            CASE
+                WHEN transaction_type = 'income'
+                THEN amount ELSE 0
+            END
         ), 0) AS income,
 
         COALESCE(SUM(
-            CASE WHEN transaction_type = 'expense'
-            THEN amount ELSE 0 END
+            CASE
+                WHEN transaction_type = 'expense'
+                THEN amount ELSE 0
+            END
         ), 0) AS expense
 
     FROM transactions
 
     WHERE user_id = ?
-    AND transaction_date >=
-        (CAST(? AS DATE) - INTERVAL '5 months')
+    AND transaction_date >= ?
     AND transaction_date < ?
 
-    GROUP BY DATE_TRUNC('month', transaction_date)
-    ORDER BY month_date
+    GROUP BY DATE_FORMAT(transaction_date, '%Y-%m')
+    ORDER BY month_key ASC
 ");
 
 $stmt->execute([
     $userId,
-    $startDate,
+    $comparisonStartDate,
     $endDate
 ]);
 
 $monthlyRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Buat enam bulan termasuk bulan tanpa transaksi.
 $monthlyMap = [];
 
 foreach ($monthlyRows as $row) {
-    $key = date('Y-m', strtotime($row['month_date']));
-
-    $monthlyMap[$key] = [
-        'income' => (float)$row['income'],
-        'expense' => (float)$row['expense']
+    $monthlyMap[$row['month_key']] = [
+        'income' => (float) $row['income'],
+        'expense' => (float) $row['expense']
     ];
 }
 
@@ -144,6 +164,7 @@ $incomeChart = [];
 $expenseChart = [];
 
 for ($i = 5; $i >= 0; $i--) {
+
     $month = date(
         'Y-m',
         strtotime($startDate . " -$i months")
@@ -165,7 +186,7 @@ for ($i = 5; $i >= 0; $i--) {
 $stmt = $koneksi->prepare("
     SELECT
         category,
-        SUM(amount) AS total
+        COALESCE(SUM(amount), 0) AS total
 
     FROM transactions
 
@@ -191,7 +212,7 @@ $categoryAmounts = [];
 
 foreach ($categoryData as $row) {
     $categoryLabels[] = $row['category'];
-    $categoryAmounts[] = (float)$row['total'];
+    $categoryAmounts[] = (float) $row['total'];
 }
 
 // ========================================
@@ -200,36 +221,48 @@ foreach ($categoryData as $row) {
 
 $topCategories = array_slice($categoryData, 0, 5);
 
-$topTotal = 0;
-
-foreach ($topCategories as $category) {
-    $topTotal += (float)$category['total'];
-}
-
 // ========================================
 // 9. FINANCIAL INSIGHT
 // ========================================
 
 if ($totalIncome <= 0 && $totalExpense <= 0) {
+
     $savingTitle = 'No Activity Yet';
+
     $savingInsight = 'Belum ada transaksi pada periode ini. Tambahkan transaksi untuk melihat analisis keuanganmu.';
+
 } elseif ($netBalance > 0) {
+
     $savingTitle = 'Positive Cash Flow';
+
     $savingInsight = 'Pemasukanmu lebih besar daripada pengeluaran pada periode ini. Pertahankan pengelolaan keuangan yang baik.';
+
 } elseif ($netBalance < 0) {
+
     $savingTitle = 'Negative Cash Flow';
+
     $savingInsight = 'Pengeluaranmu lebih besar daripada pemasukan. Coba evaluasi kategori pengeluaran agar lebih terkendali.';
+
 } else {
+
     $savingTitle = 'Balanced Cash Flow';
+
     $savingInsight = 'Pemasukan dan pengeluaranmu seimbang pada periode ini.';
+
 }
 
 if ($totalExpense > $totalIncome && $totalIncome > 0) {
+
     $spendingInsight = 'Pengeluaran telah melebihi pemasukan. Periksa kembali transaksi dan prioritas kebutuhanmu.';
+
 } elseif ($totalExpense > 0) {
+
     $spendingInsight = 'Pantau kategori pengeluaran terbesar agar pengelolaan uang tetap sesuai kebutuhan.';
+
 } else {
+
     $spendingInsight = 'Belum ada pengeluaran tercatat pada periode ini.';
+
 }
 
 // ========================================
@@ -239,11 +272,18 @@ if ($totalExpense > $totalIncome && $totalIncome > 0) {
 $monthOptions = [];
 
 for ($i = 0; $i < 12; $i++) {
-    $monthValue = date('Y-m', strtotime("-$i months"));
+
+    $monthValue = date(
+        'Y-m',
+        strtotime("-$i months")
+    );
 
     $monthOptions[] = [
         'value' => $monthValue,
-        'label' => date('F Y', strtotime($monthValue . '-01'))
+        'label' => date(
+            'F Y',
+            strtotime($monthValue . '-01')
+        )
     ];
 }
 
@@ -267,6 +307,7 @@ $chartColors = [
 <html lang="id">
 
 <head>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -280,6 +321,7 @@ $chartColors = [
     >
 
     <style>
+
         .analytics-card {
             border: none;
             border-radius: 18px;
@@ -367,7 +409,9 @@ $chartColors = [
             background: #7828e8;
             border-radius: 20px;
         }
+
     </style>
+
 </head>
 
 <body class="layout-fixed sidebar-expand-lg bg-light" data-bs-theme="light">
@@ -383,6 +427,7 @@ $chartColors = [
         <!-- PAGE HEADER -->
 
         <div class="app-content-header">
+
             <div class="container-fluid">
 
                 <div class="row align-items-center">
@@ -406,7 +451,7 @@ $chartColors = [
                             <select
                                 name="month"
                                 class="form-select d-inline-block rounded-3"
-                                style="width: 170px;"
+                                style="width:170px;"
                                 onchange="this.form.submit()"
                             >
 
@@ -430,6 +475,7 @@ $chartColors = [
                 </div>
 
             </div>
+
         </div>
 
         <!-- PAGE CONTENT -->
@@ -568,7 +614,7 @@ $chartColors = [
 
                 </div>
 
-                <!-- COMPARISON CHART -->
+                <!-- FINANCIAL COMPARISON -->
 
                 <div class="card chart-card mb-4">
 
@@ -598,7 +644,7 @@ $chartColors = [
 
                 <div class="row g-3 mb-4">
 
-                    <!-- CATEGORY CHART -->
+                    <!-- EXPENSE CATEGORY -->
 
                     <div class="col-lg-6">
 
@@ -703,7 +749,7 @@ $chartColors = [
 
                 </div>
 
-                <!-- TOP SPENDING -->
+                <!-- TOP SPENDING CATEGORIES -->
 
                 <div class="card chart-card mb-4">
 
@@ -749,11 +795,13 @@ $chartColors = [
                             <?php foreach ($topCategories as $category): ?>
 
                                 <?php
-                                    $amount = (float)$category['total'];
 
-                                    $percentage = $totalExpense > 0
-                                        ? ($amount / $totalExpense) * 100
-                                        : 0;
+                                $amount = (float) $category['total'];
+
+                                $percentage = $totalExpense > 0
+                                    ? ($amount / $totalExpense) * 100
+                                    : 0;
+
                                 ?>
 
                                 <div class="mb-4">
@@ -808,9 +856,7 @@ $chartColors = [
 
 </div>
 
-<!-- ========================================
-     JAVASCRIPT
-======================================== -->
+<!-- JAVASCRIPT -->
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
 
@@ -821,7 +867,7 @@ $chartColors = [
 <script>
 
 // ========================================
-// 1. CHART DATA FROM PHP
+// 1. DATA FROM PHP
 // ========================================
 
 const chartLabels = <?= json_encode($chartLabels) ?>;
@@ -839,83 +885,67 @@ const chartColors = <?= json_encode($chartColors) ?>;
 
 const comparisonCanvas = document.getElementById('comparisonChart');
 
-new Chart(comparisonCanvas, {
+if (comparisonCanvas) {
 
-    type: 'bar',
+    new Chart(comparisonCanvas, {
 
-    data: {
+        type: 'bar',
 
-        labels: chartLabels,
+        data: {
 
-        datasets: [
+            labels: chartLabels,
 
-            {
-                label: 'Pemasukan',
-                data: incomeData,
-                backgroundColor: '#7828e8',
-                borderRadius: 6,
-                barThickness: 18
-            },
+            datasets: [
 
-            {
-                label: 'Pengeluaran',
-                data: expenseData,
-                backgroundColor: '#e8c9dc',
-                borderRadius: 6,
-                barThickness: 18
-            }
+                {
+                    label: 'Pemasukan',
+                    data: incomeData,
+                    backgroundColor: '#7828e8',
+                    borderRadius: 6,
+                    barThickness: 18
+                },
 
-        ]
-
-    },
-
-    options: {
-
-        responsive: true,
-        maintainAspectRatio: false,
-
-        plugins: {
-
-            legend: {
-                display: true,
-                position: 'top',
-                align: 'end',
-
-                labels: {
-                    usePointStyle: true,
-                    boxWidth: 8,
-                    padding: 20
-                }
-            },
-
-            tooltip: {
-
-                callbacks: {
-
-                    label: function(context) {
-
-                        return context.dataset.label + ': Rp ' +
-                            context.parsed.y.toLocaleString('id-ID');
-
-                    }
-
+                {
+                    label: 'Pengeluaran',
+                    data: expenseData,
+                    backgroundColor: '#e8c9dc',
+                    borderRadius: 6,
+                    barThickness: 18
                 }
 
-            }
+            ]
 
         },
 
-        scales: {
+        options: {
 
-            y: {
+            responsive: true,
+            maintainAspectRatio: false,
 
-                beginAtZero: true,
+            plugins: {
 
-                ticks: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    align: 'end',
 
-                    callback: function(value) {
+                    labels: {
+                        usePointStyle: true,
+                        boxWidth: 8,
+                        padding: 20
+                    }
+                },
 
-                        return 'Rp ' + value.toLocaleString('id-ID');
+                tooltip: {
+
+                    callbacks: {
+
+                        label: function(context) {
+
+                            return context.dataset.label + ': Rp ' +
+                                context.parsed.y.toLocaleString('id-ID');
+
+                        }
 
                     }
 
@@ -923,17 +953,39 @@ new Chart(comparisonCanvas, {
 
             },
 
-            x: {
-                grid: {
-                    display: false
+            scales: {
+
+                y: {
+
+                    beginAtZero: true,
+
+                    ticks: {
+
+                        callback: function(value) {
+
+                            return 'Rp ' + value.toLocaleString('id-ID');
+
+                        }
+
+                    }
+
+                },
+
+                x: {
+
+                    grid: {
+                        display: false
+                    }
+
                 }
+
             }
 
         }
 
-    }
+    });
 
-});
+}
 
 // ========================================
 // 3. EXPENSE CATEGORY CHART
@@ -942,6 +994,12 @@ new Chart(comparisonCanvas, {
 const categoryCanvas = document.getElementById('expenseCategoryChart');
 
 if (categoryCanvas && categoryLabels.length > 0) {
+
+    const categoryBackgroundColors = categoryLabels.map(
+        function(label, index) {
+            return chartColors[index % chartColors.length];
+        }
+    );
 
     new Chart(categoryCanvas, {
 
@@ -955,9 +1013,10 @@ if (categoryCanvas && categoryLabels.length > 0) {
 
                 data: categoryAmounts,
 
-                backgroundColor: categoryColors(),
+                backgroundColor: categoryBackgroundColors,
 
                 borderWidth: 2,
+
                 hoverOffset: 8
 
             }]
@@ -977,10 +1036,12 @@ if (categoryCanvas && categoryLabels.length > 0) {
                     position: 'bottom',
 
                     labels: {
+
                         usePointStyle: true,
                         pointStyle: 'circle',
                         padding: 18,
                         boxWidth: 8
+
                     }
 
                 },
@@ -1004,14 +1065,6 @@ if (categoryCanvas && categoryLabels.length > 0) {
 
         }
 
-    });
-
-}
-
-function categoryColors() {
-
-    return categoryLabels.map(function(label, index) {
-        return chartColors[index % chartColors.length];
     });
 
 }

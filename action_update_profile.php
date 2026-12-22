@@ -1,59 +1,125 @@
 
 <?php
 session_start();
-include 'koneksi.php';
+require_once 'koneksi.php';
+
+// ========================================
+// 1. AUTHENTICATION
+// ========================================
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: index.php");
     exit;
 }
 
+$userId = (int) $_SESSION['user_id'];
+
+// ========================================
+// 2. REQUEST METHOD
+// ========================================
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: profil.php");
     exit;
 }
 
+// ========================================
+// 3. CSRF VALIDATION
+// ========================================
+
 if (
-    !isset($_POST['csrf_token'], $_SESSION['csrf_token']) ||
+    empty($_POST['csrf_token']) ||
+    empty($_SESSION['csrf_token']) ||
     !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
 ) {
     $_SESSION['flash'] = [
         'icon' => 'error',
-        'title' => 'Permintaan Tidak Valid',
-        'text' => 'Silakan coba kembali.'
+        'title' => 'Invalid Request',
+        'text' => 'Your request could not be verified. Please try again.'
     ];
+
     header("Location: profil.php");
     exit;
 }
 
+// ========================================
+// 4. INPUT VALIDATION
+// ========================================
+
 $nama = trim($_POST['nama'] ?? '');
-$no_telp = trim($_POST['no_telp'] ?? '');
+$noTelp = trim($_POST['no_telp'] ?? '');
 $alamat = trim($_POST['alamat'] ?? '');
+
+$namaLength = function_exists('mb_strlen')
+    ? mb_strlen($nama, 'UTF-8')
+    : strlen($nama);
+
+$phoneLength = strlen($noTelp);
 
 if ($nama === '') {
     $_SESSION['flash'] = [
         'icon' => 'error',
-        'title' => 'Nama Kosong',
-        'text' => 'Nama tidak boleh kosong.'
+        'title' => 'Name Required',
+        'text' => 'Full name cannot be empty.'
     ];
+
     header("Location: profil.php");
     exit;
 }
 
+if ($namaLength > 100) {
+    $_SESSION['flash'] = [
+        'icon' => 'error',
+        'title' => 'Name Too Long',
+        'text' => 'Full name cannot exceed 100 characters.'
+    ];
+
+    header("Location: profil.php");
+    exit;
+}
+
+if ($phoneLength > 20) {
+    $_SESSION['flash'] = [
+        'icon' => 'error',
+        'title' => 'Phone Number Too Long',
+        'text' => 'Phone number cannot exceed 20 characters.'
+    ];
+
+    header("Location: profil.php");
+    exit;
+}
+
+if (strlen($alamat) > 65535) {
+    $_SESSION['flash'] = [
+        'icon' => 'error',
+        'title' => 'Address Too Long',
+        'text' => 'Address exceeds the allowed length.'
+    ];
+
+    header("Location: profil.php");
+    exit;
+}
+
+// ========================================
+// 5. UPDATE PROFILE
+// ========================================
+
 try {
     $stmt = $koneksi->prepare("
         UPDATE profile_user
-        SET nama = :nama,
+        SET
+            nama = :nama,
             no_telp = :no_telp,
             alamat = :alamat
         WHERE id = :id
+        LIMIT 1
     ");
 
     $stmt->execute([
-        'nama' => $nama,
-        'no_telp' => $no_telp,
-        'alamat' => $alamat,
-        'id' => $_SESSION['user_id']
+        ':nama' => $nama,
+        ':no_telp' => $noTelp !== '' ? $noTelp : null,
+        ':alamat' => $alamat !== '' ? $alamat : null,
+        ':id' => $userId
     ]);
 
     $_SESSION['nama'] = $nama;
@@ -61,18 +127,23 @@ try {
     $_SESSION['flash'] = [
         'icon' => 'success',
         'title' => 'Profile Updated',
-        'text' => 'Informasi pribadi berhasil diperbarui.'
+        'text' => 'Your personal information has been updated successfully.'
     ];
 
 } catch (Throwable $e) {
-    error_log($e->getMessage());
+
+    error_log('Spendly Profile Update Error: ' . $e->getMessage());
 
     $_SESSION['flash'] = [
         'icon' => 'error',
         'title' => 'Update Failed',
-        'text' => 'Informasi pribadi gagal diperbarui.'
+        'text' => 'Unable to update your profile. Please try again.'
     ];
 }
+
+// ========================================
+// 6. REDIRECT
+// ========================================
 
 header("Location: profil.php");
 exit;

@@ -1,46 +1,66 @@
 
 <?php
 session_start();
-include 'koneksi.php';
+require_once 'koneksi.php';
 
-// Pastikan pengguna sudah login
+// ========================================
+// 1. AUTHENTICATION
+// ========================================
+
 if (!isset($_SESSION['user_id'])) {
     header("Location: index.php");
     exit;
 }
 
-// Pastikan request POST
+$userId = (int) $_SESSION['user_id'];
+
+// ========================================
+// 2. REQUEST METHOD
+// ========================================
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: profil.php");
     exit;
 }
 
-// Validasi CSRF
+// ========================================
+// 3. CSRF VALIDATION
+// ========================================
+
 if (
-    !isset($_POST['csrf_token'], $_SESSION['csrf_token']) ||
+    empty($_POST['csrf_token']) ||
+    empty($_SESSION['csrf_token']) ||
     !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
 ) {
     $_SESSION['flash'] = [
         'icon' => 'error',
-        'title' => 'Permintaan Tidak Valid',
-        'text' => 'Silakan coba kembali.'
+        'title' => 'Invalid Request',
+        'text' => 'Please try again.'
     ];
 
     header("Location: profil.php");
     exit;
 }
 
+// ========================================
+// 4. PASSWORD VALIDATION
+// ========================================
+
 $password = $_POST['password'] ?? '';
 
-if ($password === '') {
-    $_SESSION['delete_error'] = 'Password tidak boleh kosong.';
+if (!is_string($password) || $password === '') {
+    $_SESSION['delete_error'] = 'Password cannot be empty.';
+
     header("Location: profil.php");
     exit;
 }
 
 try {
 
-    // Ambil data pengguna
+    // ========================================
+    // 5. GET USER
+    // ========================================
+
     $stmt = $koneksi->prepare("
         SELECT id, password
         FROM profile_user
@@ -49,53 +69,83 @@ try {
     ");
 
     $stmt->execute([
-        'id' => $_SESSION['user_id']
+        ':id' => $userId
     ]);
 
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    // Verifikasi password
     if (!$user || !password_verify($password, $user['password'])) {
-        $_SESSION['delete_error'] = 'Password yang kamu masukkan salah.';
+        $_SESSION['delete_error'] = 'Incorrect password.';
+
         header("Location: profil.php");
         exit;
     }
 
-    // Hapus akun dari database
+    // ========================================
+    // 6. DELETE ACCOUNT TRANSACTION
+    // ========================================
+
+    $koneksi->beginTransaction();
+
     $delete = $koneksi->prepare("
         DELETE FROM profile_user
         WHERE id = :id
     ");
 
     $delete->execute([
-        'id' => $user['id']
+        ':id' => $userId
     ]);
 
-    // Kosongkan session lama
+    if ($delete->rowCount() !== 1) {
+        throw new RuntimeException('Account deletion failed.');
+    }
+
+    $koneksi->commit();
+
+    // ========================================
+    // 7. DESTROY SESSION
+    // ========================================
+
     $_SESSION = [];
 
-    // Regenerasi ID session
-    session_regenerate_id(true);
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
 
-    // Buat notifikasi
-    $_SESSION['flash'] = [
-        'icon' => 'success',
-        'title' => 'Account Deleted',
-        'text' => 'Akun Spendly kamu berhasil dihapus.'
-    ];
+        setcookie(
+            session_name(),
+            '',
+            [
+                'expires' => time() - 42000,
+                'path' => $params['path'],
+                'domain' => $params['domain'],
+                'secure' => $params['secure'],
+                'httponly' => $params['httponly'],
+                'samesite' => $params['samesite'] ?? 'Lax'
+            ]
+        );
+    }
 
-    // Redirect ke halaman login
-    header("Location: index.php");
+    session_destroy();
+
+    // ========================================
+    // 8. REDIRECT
+    // ========================================
+
+    header("Location: index.php?deleted=1");
     exit;
 
 } catch (Throwable $e) {
 
-    error_log($e->getMessage());
+    if ($koneksi->inTransaction()) {
+        $koneksi->rollBack();
+    }
+
+    error_log('Spendly Account Deletion Error: ' . $e->getMessage());
 
     $_SESSION['flash'] = [
         'icon' => 'error',
-        'title' => 'Gagal Menghapus Akun',
-        'text' => 'Akun tidak dapat dihapus. Silakan coba kembali.'
+        'title' => 'Account Deletion Failed',
+        'text' => 'Unable to delete your account. Please try again.'
     ];
 
     header("Location: profil.php");

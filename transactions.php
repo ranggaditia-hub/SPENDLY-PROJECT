@@ -8,14 +8,14 @@ require_once 'koneksi.php';
 // ========================================
 
 if (!isset($_SESSION['user_id'])) {
-    header("Location: index.php");
+    header('Location: index.php');
     exit;
 }
 
 $userId = (int) $_SESSION['user_id'];
 
 if (!isset($koneksi) || !($koneksi instanceof PDO)) {
-    error_log('Spendly: Database connection is not a valid PDO instance.');
+    error_log('Spendly: Invalid PDO connection.');
     http_response_code(500);
     exit('Database connection error.');
 }
@@ -52,6 +52,17 @@ function postString($key, $default = '')
     return trim((string) $_POST[$key]);
 }
 
+function textLength($value)
+{
+    if (function_exists('mb_strlen')) {
+        return mb_strlen($value, 'UTF-8');
+    }
+
+    preg_match_all('/./us', $value, $matches);
+
+    return count($matches[0]);
+}
+
 function getCents($amount)
 {
     $amount = trim((string) $amount);
@@ -79,7 +90,6 @@ function fromCents($cents)
 function rupiah($amount)
 {
     $cents = getCents($amount);
-
     $rounded = intdiv($cents + 50, 100);
 
     return 'Rp' . number_format($rounded, 0, ',', '.');
@@ -145,11 +155,7 @@ function handleError($exception)
         'Spendly application error: ' . $exception->getMessage()
     );
 
-    if ($exception instanceof Exception) {
-        return $exception->getMessage();
-    }
-
-    return 'An unexpected error occurred. Please try again.';
+    return $exception->getMessage();
 }
 
 function verifyCsrf($token, $sessionToken)
@@ -160,20 +166,7 @@ function verifyCsrf($token, $sessionToken)
 }
 
 // ========================================
-// 4. FLASH MESSAGE
-// ========================================
-
-$message = $_SESSION['transaction_message'] ?? '';
-
-$messageType = $_SESSION['transaction_message_type'] ?? 'success';
-
-unset(
-    $_SESSION['transaction_message'],
-    $_SESSION['transaction_message_type']
-);
-
-// ========================================
-// 5. CATEGORY OPTIONS
+// 4. CATEGORY OPTIONS
 // ========================================
 
 $categories = [
@@ -192,21 +185,16 @@ $categories = [
 ];
 
 // ========================================
-// 6. INPUT VALIDATION
+// 5. INPUT VALIDATION
 // ========================================
 
 function validateTransactionInput($categories)
 {
     $type = postString('transaction_type');
-
     $description = postString('description');
-
     $category = postString('category');
-
     $walletId = validId(postString('wallet_id'));
-
     $date = postString('transaction_date');
-
     $notes = postString('notes');
 
     $amountCents = getCents(postString('amount'));
@@ -215,8 +203,13 @@ function validateTransactionInput($categories)
         throw new Exception('Please select a valid transaction type.');
     }
 
-    if ($description === '' || mb_strlen($description) > 255) {
-        throw new Exception('Description must contain 1–255 characters.');
+    if (
+        $description === ''
+        || textLength($description) > 255
+    ) {
+        throw new Exception(
+            'Description must contain 1–255 characters.'
+        );
     }
 
     if (!in_array($category, $categories, true)) {
@@ -235,7 +228,7 @@ function validateTransactionInput($categories)
         throw new Exception('Please enter a valid transaction date.');
     }
 
-    if (mb_strlen($notes) > 5000) {
+    if (textLength($notes) > 5000) {
         throw new Exception('Notes cannot exceed 5000 characters.');
     }
 
@@ -252,7 +245,82 @@ function validateTransactionInput($categories)
 }
 
 // ========================================
-// 7. TRANSACTION HANDLER
+// 6. WALLET HELPERS
+// ========================================
+
+function lockWallets($koneksi, $userId, $walletIds)
+{
+    $walletIds = array_values(
+        array_unique(array_map('intval', $walletIds))
+    );
+
+    sort($walletIds, SORT_NUMERIC);
+
+    $balances = [];
+
+    $stmt = $koneksi->prepare("
+        SELECT id, balance
+        FROM wallets
+        WHERE id = :id
+        AND user_id = :user_id
+        FOR UPDATE
+    ");
+
+    foreach ($walletIds as $walletId) {
+        $stmt->execute([
+            'id' => $walletId,
+            'user_id' => $userId
+        ]);
+
+        $wallet = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$wallet) {
+            throw new Exception('A selected wallet was not found.');
+        }
+
+        $balances[$walletId] = getCents($wallet['balance']);
+    }
+
+    return $balances;
+}
+
+function saveWalletBalances($koneksi, $userId, $balances)
+{
+    $stmt = $koneksi->prepare("
+        UPDATE wallets
+        SET balance = :balance
+        WHERE id = :id
+        AND user_id = :user_id
+    ");
+
+    foreach ($balances as $walletId => $balance) {
+        if ($balance < 0) {
+            throw new Exception('Wallet balance cannot be negative.');
+        }
+
+        $stmt->execute([
+            'balance' => fromCents($balance),
+            'id' => $walletId,
+            'user_id' => $userId
+        ]);
+    }
+}
+
+// ========================================
+// 7. FLASH MESSAGE
+// ========================================
+
+$message = $_SESSION['transaction_message'] ?? '';
+
+$messageType = $_SESSION['transaction_message_type'] ?? 'success';
+
+unset(
+    $_SESSION['transaction_message'],
+    $_SESSION['transaction_message_type']
+);
+
+// ========================================
+// 8. POST HANDLER
 // ========================================
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -267,41 +335,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $action = postString('action');
 
-    // ====================================
-    // ADD TRANSACTION
-    // ====================================
+    try {
 
-    if ($action === 'add') {
+        // ====================================
+        // ADD TRANSACTION
+        // ====================================
 
-        try {
+        if ($action === 'add') {
 
             $data = validateTransactionInput($categories);
 
             $koneksi->beginTransaction();
 
-            // Lock wallet and verify ownership.
-            $stmt = $koneksi->prepare("
-                SELECT id, balance
-                FROM wallets
-                WHERE id = :wallet_id
-                AND user_id = :user_id
-                FOR UPDATE
-            ");
+            $balances = lockWallets(
+                $koneksi,
+                $userId,
+                [$data['wallet_id']]
+            );
 
-            $stmt->execute([
-                'wallet_id' => $data['wallet_id'],
-                'user_id' => $userId
-            ]);
+            $currentBalance = $balances[$data['wallet_id']];
 
-            $wallet = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$wallet) {
-                throw new Exception('Selected wallet was not found.');
-            }
-
-            $currentBalance = getCents($wallet['balance']);
-
-            // Prevent overspending.
             if (
                 $data['type'] === 'expense'
                 && $currentBalance < $data['amount_cents']
@@ -309,7 +362,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new Exception('Insufficient wallet balance.');
             }
 
-            // Insert transaction.
+            $change = $data['type'] === 'income'
+                ? $data['amount_cents']
+                : -$data['amount_cents'];
+
+            $balances[$data['wallet_id']] += $change;
+
+            saveWalletBalances($koneksi, $userId, $balances);
+
             $stmt = $koneksi->prepare("
                 INSERT INTO transactions (
                     user_id,
@@ -344,49 +404,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'transaction_date' => $data['date']
             ]);
 
-            // Update wallet balance.
-            $change = $data['type'] === 'income'
-                ? $data['amount_cents']
-                : -$data['amount_cents'];
-
-            $newBalance = $currentBalance + $change;
-
-            $stmt = $koneksi->prepare("
-                UPDATE wallets
-                SET balance = :balance
-                WHERE id = :wallet_id
-                AND user_id = :user_id
-            ");
-
-            $stmt->execute([
-                'balance' => fromCents($newBalance),
-                'wallet_id' => $data['wallet_id'],
-                'user_id' => $userId
-            ]);
-
             $koneksi->commit();
 
             setMessage('Transaction added successfully.');
 
-        } catch (Throwable $e) {
-
-            if ($koneksi->inTransaction()) {
-                $koneksi->rollBack();
-            }
-
-            setMessage(handleError($e), 'danger');
+            redirectPage();
         }
 
-        redirectPage();
-    }
+        // ====================================
+        // EDIT TRANSACTION
+        // ====================================
 
-    // ====================================
-    // EDIT TRANSACTION
-    // ====================================
-
-    if ($action === 'edit') {
-
-        try {
+        if ($action === 'edit') {
 
             $transactionId = validId(
                 postString('transaction_id')
@@ -400,7 +429,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $koneksi->beginTransaction();
 
-            // Lock original transaction.
             $stmt = $koneksi->prepare("
                 SELECT *
                 FROM transactions
@@ -422,42 +450,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $oldWalletId = (int) $oldTransaction['wallet_id'];
 
-            // Lock affected wallets in consistent order.
-            $walletIds = array_values(array_unique([
-                $oldWalletId,
-                (int) $data['wallet_id']
-            ]));
+            $balances = lockWallets(
+                $koneksi,
+                $userId,
+                [
+                    $oldWalletId,
+                    $data['wallet_id']
+                ]
+            );
 
-            sort($walletIds, SORT_NUMERIC);
-
-            $walletBalances = [];
-
-            foreach ($walletIds as $walletId) {
-
-                $stmt = $koneksi->prepare("
-                    SELECT id, balance
-                    FROM wallets
-                    WHERE id = :id
-                    AND user_id = :user_id
-                    FOR UPDATE
-                ");
-
-                $stmt->execute([
-                    'id' => $walletId,
-                    'user_id' => $userId
-                ]);
-
-                $wallet = $stmt->fetch(PDO::FETCH_ASSOC);
-
-                if (!$wallet) {
-                    throw new Exception('A selected wallet was not found.');
-                }
-
-                $walletBalances[$walletId] =
-                    getCents($wallet['balance']);
-            }
-
-            // Reverse original transaction.
+            // Reverse old transaction.
             $oldAmount = getCents($oldTransaction['amount']);
 
             $oldChange =
@@ -465,18 +467,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? -$oldAmount
                 : $oldAmount;
 
-            $walletBalances[$oldWalletId] += $oldChange;
+            $balances[$oldWalletId] += $oldChange;
 
-            // Apply edited transaction.
+            // Apply new transaction.
             $newChange = $data['type'] === 'income'
                 ? $data['amount_cents']
                 : -$data['amount_cents'];
 
-            $walletBalances[$data['wallet_id']] += $newChange;
+            $balances[$data['wallet_id']] += $newChange;
 
-            // Validate every affected wallet.
-            foreach ($walletBalances as $balance) {
-
+            // Validate resulting balances.
+            foreach ($balances as $balance) {
                 if ($balance < 0) {
                     throw new Exception(
                         'Insufficient wallet balance. This edit would make a wallet balance negative.'
@@ -484,24 +485,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            // Save updated wallet balances.
-            foreach ($walletBalances as $walletId => $balance) {
+            saveWalletBalances($koneksi, $userId, $balances);
 
-                $stmt = $koneksi->prepare("
-                    UPDATE wallets
-                    SET balance = :balance
-                    WHERE id = :id
-                    AND user_id = :user_id
-                ");
-
-                $stmt->execute([
-                    'balance' => fromCents($balance),
-                    'id' => $walletId,
-                    'user_id' => $userId
-                ]);
-            }
-
-            // Update transaction record.
             $stmt = $koneksi->prepare("
                 UPDATE transactions
                 SET
@@ -532,25 +517,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             setMessage('Transaction updated successfully.');
 
-        } catch (Throwable $e) {
-
-            if ($koneksi->inTransaction()) {
-                $koneksi->rollBack();
-            }
-
-            setMessage(handleError($e), 'danger');
+            redirectPage();
         }
 
-        redirectPage();
-    }
+        // ====================================
+        // DELETE TRANSACTION
+        // ====================================
 
-    // ====================================
-    // DELETE TRANSACTION
-    // ====================================
-
-    if ($action === 'delete') {
-
-        try {
+        if ($action === 'delete') {
 
             $transactionId = validId(
                 postString('transaction_id')
@@ -562,7 +536,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $koneksi->beginTransaction();
 
-            // Lock transaction.
             $stmt = $koneksi->prepare("
                 SELECT *
                 FROM transactions
@@ -584,59 +557,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $walletId = (int) $transaction['wallet_id'];
 
+            $balances = lockWallets(
+                $koneksi,
+                $userId,
+                [$walletId]
+            );
+
             $amount = getCents($transaction['amount']);
 
-            // Lock wallet.
-            $stmt = $koneksi->prepare("
-                SELECT id, balance
-                FROM wallets
-                WHERE id = :id
-                AND user_id = :user_id
-                FOR UPDATE
-            ");
-
-            $stmt->execute([
-                'id' => $walletId,
-                'user_id' => $userId
-            ]);
-
-            $wallet = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$wallet) {
-                throw new Exception('Wallet not found.');
-            }
-
-            $currentBalance = getCents($wallet['balance']);
-
-            // Reverse original transaction.
             $change =
                 $transaction['transaction_type'] === 'income'
                 ? -$amount
                 : $amount;
 
-            $newBalance = $currentBalance + $change;
+            $balances[$walletId] += $change;
 
-            if ($newBalance < 0) {
+            if ($balances[$walletId] < 0) {
                 throw new Exception(
                     'Cannot delete this income transaction because the resulting wallet balance would be negative.'
                 );
             }
 
-            // Update wallet.
-            $stmt = $koneksi->prepare("
-                UPDATE wallets
-                SET balance = :balance
-                WHERE id = :id
-                AND user_id = :user_id
-            ");
+            saveWalletBalances($koneksi, $userId, $balances);
 
-            $stmt->execute([
-                'balance' => fromCents($newBalance),
-                'id' => $walletId,
-                'user_id' => $userId
-            ]);
-
-            // Delete transaction.
             $stmt = $koneksi->prepare("
                 DELETE FROM transactions
                 WHERE id = :id
@@ -652,25 +595,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             setMessage('Transaction deleted successfully.');
 
-        } catch (Throwable $e) {
-
-            if ($koneksi->inTransaction()) {
-                $koneksi->rollBack();
-            }
-
-            setMessage(handleError($e), 'danger');
+            redirectPage();
         }
+
+        throw new Exception('Invalid transaction action.');
+
+    } catch (Throwable $e) {
+
+        if ($koneksi->inTransaction()) {
+            $koneksi->rollBack();
+        }
+
+        setMessage(handleError($e), 'danger');
 
         redirectPage();
     }
-
-    // Unknown action.
-    setMessage('Invalid transaction action.', 'danger');
-    redirectPage();
 }
 
 // ========================================
-// 8. GET WALLETS
+// 9. GET WALLETS
 // ========================================
 
 $stmt = $koneksi->prepare("
@@ -687,7 +630,7 @@ $stmt->execute([
 $wallets = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // ========================================
-// 9. SUMMARY
+// 10. SUMMARY
 // ========================================
 
 $stmt = $koneksi->prepare("
@@ -725,7 +668,6 @@ $stmt->execute([
 $summary = $stmt->fetch(PDO::FETCH_ASSOC);
 
 $totalIncomeCents = getCents($summary['total_income']);
-
 $totalExpenseCents = getCents($summary['total_expense']);
 
 $netBalanceCents = $totalIncomeCents - $totalExpenseCents;
@@ -733,7 +675,7 @@ $netBalanceCents = $totalIncomeCents - $totalExpenseCents;
 $totalTransactions = (int) $summary['total_transactions'];
 
 // ========================================
-// 10. PAGINATION
+// 11. PAGINATION
 // ========================================
 
 $perPage = 20;
@@ -756,7 +698,7 @@ $page = min($page, $totalPages);
 $offset = ($page - 1) * $perPage;
 
 // ========================================
-// 11. GET TRANSACTIONS
+// 12. GET TRANSACTIONS
 // ========================================
 
 $stmt = $koneksi->prepare("
@@ -809,8 +751,6 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <main class="app-main">
 
-        <!-- PAGE HEADER -->
-
         <div class="app-content-header">
             <div class="container-fluid">
 
@@ -848,17 +788,12 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <div class="row g-3 mb-4">
 
                     <div class="col-xl-3 col-md-6">
-
                         <div class="card border-0 shadow-sm rounded-4 h-100">
-
                             <div class="card-body p-4">
 
                                 <div class="d-flex justify-content-between align-items-center mb-3">
-
                                     <span class="text-muted">Total Income</span>
-
                                     <i class="bi bi-wallet2 fs-4 text-success"></i>
-
                                 </div>
 
                                 <h4 class="fw-bold mb-1">
@@ -870,23 +805,16 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </small>
 
                             </div>
-
                         </div>
-
                     </div>
 
                     <div class="col-xl-3 col-md-6">
-
                         <div class="card border-0 shadow-sm rounded-4 h-100">
-
                             <div class="card-body p-4">
 
                                 <div class="d-flex justify-content-between align-items-center mb-3">
-
                                     <span class="text-muted">Total Expense</span>
-
                                     <i class="bi bi-cart3 fs-4 text-danger"></i>
-
                                 </div>
 
                                 <h4 class="fw-bold mb-1">
@@ -898,25 +826,18 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </small>
 
                             </div>
-
                         </div>
-
                     </div>
 
                     <div class="col-xl-3 col-md-6">
-
                         <div class="card border-0 shadow-sm rounded-4 h-100">
-
                             <div class="card-body p-4">
 
                                 <div class="d-flex justify-content-between align-items-center mb-3">
-
                                     <span class="text-muted">Net Balance</span>
-
                                     <i class="bi bi-wallet-fill fs-4"
                                        style="color:#7828e8;">
                                     </i>
-
                                 </div>
 
                                 <h4 class="fw-bold mb-1">
@@ -928,23 +849,16 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </small>
 
                             </div>
-
                         </div>
-
                     </div>
 
                     <div class="col-xl-3 col-md-6">
-
                         <div class="card border-0 shadow-sm rounded-4 h-100">
-
                             <div class="card-body p-4">
 
                                 <div class="d-flex justify-content-between align-items-center mb-3">
-
                                     <span class="text-muted">Total Transactions</span>
-
                                     <i class="bi bi-receipt fs-4 text-warning"></i>
-
                                 </div>
 
                                 <h4 class="fw-bold mb-1">
@@ -956,9 +870,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </small>
 
                             </div>
-
                         </div>
-
                     </div>
 
                 </div>
@@ -968,7 +880,6 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
 
                     <div>
-
                         <h5 class="fw-bold mb-1">
                             Transaction History
                         </h5>
@@ -976,7 +887,6 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <p class="text-muted mb-0">
                             Lihat dan manajemen transaksi.
                         </p>
-
                     </div>
 
                     <button
@@ -1004,9 +914,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             <table class="table align-middle">
 
                                 <thead>
-
                                     <tr class="text-muted">
-
                                         <th>Description</th>
                                         <th>Category</th>
                                         <th>Wallet</th>
@@ -1014,9 +922,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                         <th>Amount</th>
                                         <th>Type</th>
                                         <th class="text-center">Action</th>
-
                                     </tr>
-
                                 </thead>
 
                                 <tbody>
@@ -1024,7 +930,6 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                     <?php if (empty($transactions)): ?>
 
                                         <tr>
-
                                             <td colspan="7"
                                                 class="text-center text-muted py-5">
 
@@ -1033,7 +938,6 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                                 No transactions yet.
 
                                             </td>
-
                                         </tr>
 
                                     <?php else: ?>
@@ -1043,19 +947,15 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                             <tr>
 
                                                 <td>
-
                                                     <div class="fw-semibold">
                                                         <?php echo escape($transaction['description']); ?>
                                                     </div>
 
                                                     <?php if (!empty($transaction['notes'])): ?>
-
                                                         <small class="text-muted">
                                                             <?php echo escape($transaction['notes']); ?>
                                                         </small>
-
                                                     <?php endif; ?>
-
                                                 </td>
 
                                                 <td>
@@ -1209,7 +1109,6 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <?php endif; ?>
 
                     </div>
-
                 </div>
 
             </div>
@@ -1236,7 +1135,6 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <div class="modal-header border-0 px-4 pt-4">
 
                     <div>
-
                         <h5 class="modal-title fw-bold">
                             Add Transaction
                         </h5>
@@ -1244,7 +1142,6 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <p class="text-muted small mb-0">
                             Record your income or expense.
                         </p>
-
                     </div>
 
                     <button type="button"
@@ -1265,7 +1162,6 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                            value="add">
 
                     <div class="mb-3">
-
                         <label class="form-label fw-semibold">
                             Transaction Type
                         </label>
@@ -1279,45 +1175,37 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             <option value="expense">Expense</option>
 
                         </select>
-
                     </div>
 
                     <div class="mb-3">
-
                         <label class="form-label fw-semibold">
                             Description
                         </label>
 
-                        <input
-                            type="text"
-                            name="description"
-                            class="form-control"
-                            placeholder="e.g. Monthly salary"
-                            maxlength="255"
-                            required>
-
+                        <input type="text"
+                               name="description"
+                               class="form-control"
+                               placeholder="e.g. Monthly salary"
+                               maxlength="255"
+                               required>
                     </div>
 
                     <div class="mb-3">
-
                         <label class="form-label fw-semibold">
                             Amount (Rp)
                         </label>
 
-                        <input
-                            type="number"
-                            name="amount"
-                            class="form-control"
-                            placeholder="Enter amount"
-                            min="0.01"
-                            max="9999999999999.99"
-                            step="0.01"
-                            required>
-
+                        <input type="number"
+                               name="amount"
+                               class="form-control"
+                               placeholder="Enter amount"
+                               min="0.01"
+                               max="9999999999999.99"
+                               step="0.01"
+                               required>
                     </div>
 
                     <div class="mb-3">
-
                         <label class="form-label fw-semibold">
                             Category
                         </label>
@@ -1329,19 +1217,15 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             <option value="">Choose category</option>
 
                             <?php foreach ($categories as $category): ?>
-
                                 <option value="<?php echo escape($category); ?>">
                                     <?php echo escape($category); ?>
                                 </option>
-
                             <?php endforeach; ?>
 
                         </select>
-
                     </div>
 
                     <div class="mb-3">
-
                         <label class="form-label fw-semibold">
                             Wallet
                         </label>
@@ -1353,7 +1237,6 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             <option value="">Choose wallet</option>
 
                             <?php foreach ($wallets as $wallet): ?>
-
                                 <option value="<?php echo (int) $wallet['id']; ?>">
 
                                     <?php echo escape($wallet['wallet_name']); ?>
@@ -1361,70 +1244,54 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                     (<?php echo rupiah($wallet['balance']); ?>)
 
                                 </option>
-
                             <?php endforeach; ?>
 
                         </select>
 
                         <?php if (empty($wallets)): ?>
-
                             <small class="text-danger">
                                 You need to create a wallet first.
                             </small>
-
                         <?php endif; ?>
-
                     </div>
 
                     <div class="mb-3">
-
                         <label class="form-label fw-semibold">
                             Date
                         </label>
 
-                        <input
-                            type="date"
-                            name="transaction_date"
-                            class="form-control"
-                            value="<?php echo date('Y-m-d'); ?>"
-                            required>
-
+                        <input type="date"
+                               name="transaction_date"
+                               class="form-control"
+                               value="<?php echo date('Y-m-d'); ?>"
+                               required>
                     </div>
 
                     <div class="mb-3">
-
                         <label class="form-label fw-semibold">
                             Notes (Optional)
                         </label>
 
-                        <textarea
-                            name="notes"
-                            class="form-control"
-                            rows="2"
-                            maxlength="5000"
-                            placeholder="Add some notes..."></textarea>
-
+                        <textarea name="notes"
+                                  class="form-control"
+                                  rows="2"
+                                  maxlength="5000"
+                                  placeholder="Add some notes..."></textarea>
                     </div>
 
                     <div class="d-flex justify-content-end gap-2 mt-4">
 
-                        <button
-                            type="button"
-                            class="btn btn-light rounded-3"
-                            data-bs-dismiss="modal">
-
+                        <button type="button"
+                                class="btn btn-light rounded-3"
+                                data-bs-dismiss="modal">
                             Cancel
-
                         </button>
 
-                        <button
-                            type="submit"
-                            class="btn text-white rounded-3 px-4"
-                            style="background:#7828e8;"
-                            <?php echo empty($wallets) ? 'disabled' : ''; ?>>
-
+                        <button type="submit"
+                                class="btn text-white rounded-3 px-4"
+                                style="background:#7828e8;"
+                                <?php echo empty($wallets) ? 'disabled' : ''; ?>>
                             Save Transaction
-
                         </button>
 
                     </div>
@@ -1434,9 +1301,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
             </form>
 
         </div>
-
     </div>
-
 </div>
 
 <!-- ========================================
@@ -1463,199 +1328,156 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             Edit Transaction
                         </h5>
 
-                        <button
-                            type="button"
-                            class="btn-close"
-                            data-bs-dismiss="modal">
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal">
                         </button>
 
                     </div>
 
                     <div class="modal-body px-4">
 
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="<?php echo escape($csrfToken); ?>">
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="<?php echo escape($csrfToken); ?>">
 
-                        <input
-                            type="hidden"
-                            name="action"
-                            value="edit">
+                        <input type="hidden"
+                               name="action"
+                               value="edit">
 
-                        <input
-                            type="hidden"
-                            name="transaction_id"
-                            value="<?php echo (int) $transaction['id']; ?>">
+                        <input type="hidden"
+                               name="transaction_id"
+                               value="<?php echo (int) $transaction['id']; ?>">
 
                         <div class="mb-3">
-
                             <label class="form-label fw-semibold">
                                 Transaction Type
                             </label>
 
-                            <select
-                                name="transaction_type"
-                                class="form-select"
-                                required>
+                            <select name="transaction_type"
+                                    class="form-select"
+                                    required>
 
-                                <option
-                                    value="income"
+                                <option value="income"
                                     <?php echo $transaction['transaction_type'] === 'income' ? 'selected' : ''; ?>>
-
                                     Income
-
                                 </option>
 
-                                <option
-                                    value="expense"
+                                <option value="expense"
                                     <?php echo $transaction['transaction_type'] === 'expense' ? 'selected' : ''; ?>>
-
                                     Expense
-
                                 </option>
 
                             </select>
-
                         </div>
 
                         <div class="mb-3">
-
                             <label class="form-label fw-semibold">
                                 Description
                             </label>
 
-                            <input
-                                type="text"
-                                name="description"
-                                class="form-control"
-                                maxlength="255"
-                                value="<?php echo escape($transaction['description']); ?>"
-                                required>
-
+                            <input type="text"
+                                   name="description"
+                                   class="form-control"
+                                   maxlength="255"
+                                   value="<?php echo escape($transaction['description']); ?>"
+                                   required>
                         </div>
 
                         <div class="mb-3">
-
                             <label class="form-label fw-semibold">
                                 Amount (Rp)
                             </label>
 
-                            <input
-                                type="number"
-                                name="amount"
-                                class="form-control"
-                                min="0.01"
-                                max="9999999999999.99"
-                                step="0.01"
-                                value="<?php echo escape($transaction['amount']); ?>"
-                                required>
-
+                            <input type="number"
+                                   name="amount"
+                                   class="form-control"
+                                   min="0.01"
+                                   max="9999999999999.99"
+                                   step="0.01"
+                                   value="<?php echo escape($transaction['amount']); ?>"
+                                   required>
                         </div>
 
                         <div class="mb-3">
-
                             <label class="form-label fw-semibold">
                                 Category
                             </label>
 
-                            <select
-                                name="category"
-                                class="form-select"
-                                required>
+                            <select name="category"
+                                    class="form-select"
+                                    required>
 
                                 <?php foreach ($categories as $category): ?>
-
-                                    <option
-                                        value="<?php echo escape($category); ?>"
+                                    <option value="<?php echo escape($category); ?>"
                                         <?php echo $transaction['category'] === $category ? 'selected' : ''; ?>>
 
                                         <?php echo escape($category); ?>
 
                                     </option>
-
                                 <?php endforeach; ?>
 
                             </select>
-
                         </div>
 
                         <div class="mb-3">
-
                             <label class="form-label fw-semibold">
                                 Wallet
                             </label>
 
-                            <select
-                                name="wallet_id"
-                                class="form-select"
-                                required>
+                            <select name="wallet_id"
+                                    class="form-select"
+                                    required>
 
                                 <?php foreach ($wallets as $wallet): ?>
-
-                                    <option
-                                        value="<?php echo (int) $wallet['id']; ?>"
+                                    <option value="<?php echo (int) $wallet['id']; ?>"
                                         <?php echo (int) $transaction['wallet_id'] === (int) $wallet['id'] ? 'selected' : ''; ?>>
 
                                         <?php echo escape($wallet['wallet_name']); ?>
 
                                     </option>
-
                                 <?php endforeach; ?>
 
                             </select>
-
                         </div>
 
                         <div class="mb-3">
-
                             <label class="form-label fw-semibold">
                                 Date
                             </label>
 
-                            <input
-                                type="date"
-                                name="transaction_date"
-                                class="form-control"
-                                value="<?php echo escape($transaction['transaction_date']); ?>"
-                                required>
-
+                            <input type="date"
+                                   name="transaction_date"
+                                   class="form-control"
+                                   value="<?php echo escape($transaction['transaction_date']); ?>"
+                                   required>
                         </div>
 
                         <div class="mb-3">
-
                             <label class="form-label fw-semibold">
                                 Notes (Optional)
                             </label>
 
-                            <textarea
-                                name="notes"
-                                class="form-control"
-                                rows="2"
-                                maxlength="5000"><?php echo escape($transaction['notes'] ?? ''); ?></textarea>
-
+                            <textarea name="notes"
+                                      class="form-control"
+                                      rows="2"
+                                      maxlength="5000"><?php echo escape($transaction['notes'] ?? ''); ?></textarea>
                         </div>
 
                     </div>
 
                     <div class="modal-footer border-0 px-4 pb-4">
 
-                        <button
-                            type="button"
-                            class="btn btn-light"
-                            data-bs-dismiss="modal">
-
+                        <button type="button"
+                                class="btn btn-light"
+                                data-bs-dismiss="modal">
                             Cancel
-
                         </button>
 
-                        <button
-                            type="submit"
-                            class="btn text-white"
-                            style="background:#7828e8;">
-
+                        <button type="submit"
+                                class="btn text-white"
+                                style="background:#7828e8;">
                             Save Changes
-
                         </button>
 
                     </div>
@@ -1663,9 +1485,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 </form>
 
             </div>
-
         </div>
-
     </div>
 
     <!-- DELETE MODAL -->
@@ -1686,39 +1506,33 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             Delete Transaction
                         </h5>
 
-                        <button
-                            type="button"
-                            class="btn-close"
-                            data-bs-dismiss="modal">
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal">
                         </button>
 
                     </div>
 
                     <div class="modal-body">
 
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="<?php echo escape($csrfToken); ?>">
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="<?php echo escape($csrfToken); ?>">
 
-                        <input
-                            type="hidden"
-                            name="action"
-                            value="delete">
+                        <input type="hidden"
+                               name="action"
+                               value="delete">
 
-                        <input
-                            type="hidden"
-                            name="transaction_id"
-                            value="<?php echo (int) $transaction['id']; ?>">
+                        <input type="hidden"
+                               name="transaction_id"
+                               value="<?php echo (int) $transaction['id']; ?>">
 
                         <p class="mb-0">
-
                             Are you sure you want to delete
 
                             <strong>
                                 <?php echo escape($transaction['description']); ?>
                             </strong>?
-
                         </p>
 
                         <small class="text-muted">
@@ -1729,21 +1543,15 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                     <div class="modal-footer border-0">
 
-                        <button
-                            type="button"
-                            class="btn btn-light"
-                            data-bs-dismiss="modal">
-
+                        <button type="button"
+                                class="btn btn-light"
+                                data-bs-dismiss="modal">
                             Cancel
-
                         </button>
 
-                        <button
-                            type="submit"
-                            class="btn btn-danger">
-
+                        <button type="submit"
+                                class="btn btn-danger">
                             Delete Transaction
-
                         </button>
 
                     </div>
@@ -1751,9 +1559,7 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 </form>
 
             </div>
-
         </div>
-
     </div>
 
 <?php endforeach; ?>
